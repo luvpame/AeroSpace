@@ -89,9 +89,10 @@ final class FocusBorderView: NSView {
     }
 }
 
-/// Parses 0xAARRGGBB hex color
+/// Parses 0xAARRGGBB hex color. The 0x prefix is optional
 private func parseHexColorOrNil(_ string: String) -> NSColor? {
-    guard string.hasPrefix("0x"), let value = UInt32(string.dropFirst(2), radix: 16) else { return nil }
+    let hex = string.hasPrefix("0x") ? string.dropFirst(2) : string[...]
+    guard let value = UInt32(hex, radix: 16) else { return nil }
     return NSColor(
         srgbRed: CGFloat((value >> 16) & 0xFF) / 255,
         green: CGFloat((value >> 8) & 0xFF) / 255,
