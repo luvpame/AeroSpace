@@ -82,7 +82,7 @@ gaps.outer.right =      0
 
 # Border around the focused window (luvpame fork feature)
 # The border is drawn outside the window frame, wrapping it
-# Possible values for color: 0xAARRGGBB hex string (alpha, red, green, blue)
+# Possible values for color: hex string, RRGGBB (6 digits) or AARRGGBB (8 digits, with alpha). 0x/# prefixes are optional
 # corner-radius is the window's own corner radius in points. The border hugs it concentrically.
 # macOS 27 windows are about 10. Windows with big toolbars can be rounder
 # Fallback values (if you omit the keys): enable = false, width = 2, color = "0xffb8bb26", corner-radius = 10

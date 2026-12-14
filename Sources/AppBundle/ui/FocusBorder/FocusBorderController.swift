@@ -89,14 +89,27 @@ final class FocusBorderView: NSView {
     }
 }
 
-/// Parses 0xAARRGGBB hex color. The 0x prefix is optional
+/// Parses hex colors. Accepts optional 0x or # prefix, AARRGGBB (8 digits) or RRGGBB (6 digits, opaque)
 private func parseHexColorOrNil(_ string: String) -> NSColor? {
-    let hex = string.hasPrefix("0x") ? string.dropFirst(2) : string[...]
+    var hex = string
+    if hex.hasPrefix("0x") { hex = String(hex.dropFirst(2)) }
+    if hex.hasPrefix("#") { hex = String(hex.dropFirst()) }
     guard let value = UInt32(hex, radix: 16) else { return nil }
-    return NSColor(
-        srgbRed: CGFloat((value >> 16) & 0xFF) / 255,
-        green: CGFloat((value >> 8) & 0xFF) / 255,
-        blue: CGFloat(value & 0xFF) / 255,
-        alpha: CGFloat((value >> 24) & 0xFF) / 255,
-    )
+    switch hex.count {
+        case 8: // AARRGGBB
+            return NSColor(
+                srgbRed: CGFloat((value >> 16) & 0xFF) / 255,
+                green: CGFloat((value >> 8) & 0xFF) / 255,
+                blue: CGFloat(value & 0xFF) / 255,
+                alpha: CGFloat((value >> 24) & 0xFF) / 255,
+            )
+        case 6: // RRGGBB, opaque
+            return NSColor(
+                srgbRed: CGFloat((value >> 16) & 0xFF) / 255,
+                green: CGFloat((value >> 8) & 0xFF) / 255,
+                blue: CGFloat(value & 0xFF) / 255,
+                alpha: 1,
+            )
+        default: return nil
+    }
 }
