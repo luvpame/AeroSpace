@@ -77,7 +77,12 @@ final class FocusBorderView: NSView {
     override func draw(_: NSRect) {
         let inset = borderWidth / 2
         let rect = bounds.insetBy(dx: inset, dy: inset)
-        let path = NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius)
+        // Concentric rounding. The panel frame is expanded outwards by borderWidth, and the
+        // stroke centerline sits borderWidth/2 further inward, exactly on the window edge.
+        // cornerRadius is meant as the window's own radius, so the centerline that hugs it
+        // needs cornerRadius + half the stroke width for the inner edge to follow the window corner
+        let radius = cornerRadius + borderWidth / 2
+        let path = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
         path.lineWidth = borderWidth
         borderColor.setStroke()
         path.stroke()

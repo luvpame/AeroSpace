@@ -74,7 +74,7 @@ struct BorderConfig: Withable {
     var enable: Bool = false
     var width: Int = 2
     var color: String = "0xffb8bb26"
-    var cornerRadius: Int = 0
+    var cornerRadius: Int = 10
 }
 
 struct WorkspaceBarConfig: Withable {
