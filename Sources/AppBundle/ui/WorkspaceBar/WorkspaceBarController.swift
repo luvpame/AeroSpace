@@ -114,7 +114,9 @@ final class WorkspaceBarPanel: NSPanel {
             backing: .buffered,
             defer: false,
         )
-        self.level = .floating
+        // One above the menu bar. At .floating the part of the bar that overlaps the
+        // menu bar band is hidden behind the opaque menu bar
+        self.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 1)
         self.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         self.isReleasedWhenClosed = false
         self.hidesOnDeactivate = false
