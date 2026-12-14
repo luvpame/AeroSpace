@@ -90,6 +90,17 @@ width = 2
 color = "0xffb8bb26"
 corner-radius = 0
 
+# Persistent floating bar with workspaces and their app icons (luvpame fork feature)
+# The bar is centered horizontally on the main monitor
+# Clicking a workspace segment focuses the workspace
+# Possible values for position: top|bottom
+# Fallback values (if you omit the keys): enable = false, position = "top", height = 32, show-app-icons = true
+[workspace-bar]
+enable = false
+position = "top"
+height = 32
+show-app-icons = true
+
 # 'main' binding mode declaration
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
 # 'main' binding mode must be always presented

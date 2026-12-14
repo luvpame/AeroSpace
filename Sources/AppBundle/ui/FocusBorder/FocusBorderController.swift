@@ -88,9 +88,9 @@ final class FocusBorderView: NSView {
 private func parseHexColorOrNil(_ string: String) -> NSColor? {
     guard string.hasPrefix("0x"), let value = UInt32(string.dropFirst(2), radix: 16) else { return nil }
     return NSColor(
-        srgbRed: CGFloat((value >> 16) & 0xff) / 255,
-        green: CGFloat((value >> 8) & 0xff) / 255,
-        blue: CGFloat(value & 0xff) / 255,
-        alpha: CGFloat((value >> 24) & 0xff) / 255,
+        srgbRed: CGFloat((value >> 16) & 0xFF) / 255,
+        green: CGFloat((value >> 8) & 0xFF) / 255,
+        blue: CGFloat(value & 0xFF) / 255,
+        alpha: CGFloat((value >> 24) & 0xFF) / 255,
     )
 }

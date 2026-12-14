@@ -59,6 +59,7 @@ struct Config: Withable {
 
     var gaps: Gaps = .zero
     var border: BorderConfig = BorderConfig()
+    var workspaceBar: WorkspaceBarConfig = WorkspaceBarConfig()
     var workspaceToMonitorForceAssignment: [String: [MonitorDescription]] = [:]
     var modes: [String: Mode] = [:]
     var onWindowDetected: [WindowDetectedCallback] = []
@@ -76,6 +77,16 @@ struct BorderConfig: Withable {
     var cornerRadius: Int = 0
 }
 
+struct WorkspaceBarConfig: Withable {
+    var enable: Bool = false
+    var position: WorkspaceBarPosition = .top
+    var height: Int = 32
+    var showAppIcons: Bool = true
+}
+
+enum WorkspaceBarPosition: String {
+    case top, bottom
+}
 
 enum ConfigVersion: Int, Comparable, CaseIterable, Sendable, CustomStringConvertible {
     case _1 = 1
