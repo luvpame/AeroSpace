@@ -3,6 +3,8 @@ private let workspaceBarParserTable: [String: any ParserProtocol<WorkspaceBarCon
     "position": Parser(\.position, parseWorkspaceBarPosition),
     "height": Parser(\.height, parseInt),
     "show-app-icons": Parser(\.showAppIcons, parseBool),
+    "margin-left": Parser(\.marginLeft, parseInt),
+    "margin-right": Parser(\.marginRight, parseInt),
 ]
 
 func parseWorkspaceBar(_ rawConfig: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) -> WorkspaceBarConfig {

@@ -12,11 +12,13 @@ extension MonitorInfo {
         // which visibleRect already excludes
         let bar = config.workspaceBar
         if isMain, bar.enable, TrayMenuModel.shared.isEnabled {
-            let thickness = bar.height.toDouble() + workspaceBarMargin
+            let thickness = bar.height.toDouble()
             switch bar.position {
-                case .left: left += thickness
-                case .right: right += thickness
-                case .bottom: bottom += thickness
+                // Margins are bar-relative: for .left, margin-left is the screen-edge side
+                // and margin-right the window side. Mirrored for .right
+                case .left: left += thickness + bar.marginLeft.toDouble() + bar.marginRight.toDouble()
+                case .right: right += thickness + bar.marginLeft.toDouble() + bar.marginRight.toDouble()
+                case .bottom: bottom += thickness + workspaceBarMargin
                 case .top: break
             }
         }

@@ -83,10 +83,10 @@ final class WorkspaceBarController {
                 x = visible.midX - size.width / 2
                 y = visible.minY + workspaceBarMargin
             case .left:
-                x = visible.minX + workspaceBarMargin
+                x = visible.minX + bar.marginLeft.toDouble()
                 y = visible.midY - size.height / 2
             case .right:
-                x = visible.maxX - workspaceBarMargin - size.width
+                x = visible.maxX - bar.marginRight.toDouble() - size.width
                 y = visible.midY - size.height / 2
         }
         panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)

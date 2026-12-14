@@ -82,6 +82,10 @@ struct WorkspaceBarConfig: Withable {
     var position: WorkspaceBarPosition = .top
     var height: Int = 32
     var showAppIcons: Bool = true
+    // Bar-relative margins in points. For left|right positions:
+    // margin-left is the space on the left side of the bar, margin-right on its right side
+    var marginLeft: Int = 5
+    var marginRight: Int = 5
 }
 
 enum WorkspaceBarPosition: String {

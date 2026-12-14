@@ -96,12 +96,17 @@ corner-radius = 0
 # Possible values for position: top|bottom|left|right
 # top embeds the bar into the menu bar. left|right are vertical strips centered on the screen edge
 # On notch screens the notch occupies the top center, so prefer left|right|bottom there
-# Fallback values (if you omit the keys): enable = false, position = "top", height = 32, show-app-icons = true
+# margin-left|right are bar-relative margins in points for left|right positions.
+# For position = "left": margin-left is the space between the screen edge and the bar,
+# margin-right between the bar and the windows. Mirrored for position = "right"
+# Fallback values (if you omit the keys): enable = false, position = "top", height = 32, show-app-icons = true, margin-left = 5, margin-right = 5
 [workspace-bar]
 enable = false
 position = "top"
 height = 32
 show-app-icons = true
+margin-left = 5
+margin-right = 5
 
 # 'main' binding mode declaration
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
