@@ -9,9 +9,16 @@ final class WorkspaceBarController {
     static let shared: WorkspaceBarController = WorkspaceBarController()
 
     private let panel: WorkspaceBarPanel = WorkspaceBarPanel()
+    private let container: NSView = NSView()
+    private var hostingView: NSHostingView<WorkspaceBarView>?
     private var iconCache: [String: NSImage] = [:]
 
-    private init() {}
+    private init() {
+        // The hosting view must not be the window's direct contentView and must not participate
+        // in Auto Layout. Resizing it changes its intrinsic size, which re-invalidates window
+        // constraints and crashes AppKit with an update-constraints feedback loop.
+        panel.contentView = container
+    }
 
     func refresh() {
         let bar = config.workspaceBar
@@ -35,22 +42,36 @@ final class WorkspaceBarController {
             )
         }
         let height = CGFloat(bar.height)
-        let hostingView = NSHostingView(rootView: WorkspaceBarView(items: items, height: height) { name in
+        let view = WorkspaceBarView(items: items, height: height) { name in
             guard let token: RunSessionGuard = .isServerEnabled else { return }
             Task.startUnstructured {
                 try await runLightSession(.workspaceBar, token) {
                     _ = Workspace.get(byName: name).focusWorkspace()
                 }
             }
-        })
-        hostingView.frame = NSRect(origin: .zero, size: hostingView.fittingSize)
-        panel.contentView = hostingView
-        let size = hostingView.fittingSize
-        let monitor = mainMonitorInfo
-        let x = (monitor.width - size.width) / 2
+        }
+        if let hostingView {
+            hostingView.rootView = view
+        } else {
+            let hostingView = NSHostingView(rootView: view)
+            self.hostingView = hostingView
+            container.addSubview(hostingView)
+        }
+        guard let hostingView else { return }
+        // Round up fractional sizes. Anything else can oscillate by a fraction of a point
+        // between the fitting size and the rendered size
+        let fitting = hostingView.fittingSize
+        let size = NSSize(width: ceil(fitting.width), height: ceil(fitting.height))
+        hostingView.frame = NSRect(origin: .zero, size: size)
+        container.frame = NSRect(origin: .zero, size: size)
+        // NSScreen frames are in AppKit coordinates (bottom-left origin) already.
+        // visibleFrame excludes the menu bar and the dock, which is exactly what we want
+        guard let screen = NSScreen.main else { return }
+        let visible = screen.visibleFrame
+        let x = visible.midX - size.width / 2
         let y = switch bar.position {
-            case .top: monitor.height - monitor.visibleRect.minY - margin - size.height
-            case .bottom: monitor.height - monitor.visibleRect.maxY + margin
+            case .top: visible.maxY - margin - size.height
+            case .bottom: visible.minY + margin
         }
         panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
         panel.orderFrontRegardless()
@@ -111,6 +132,7 @@ struct WorkspaceBarView: View {
                     Text(item.name)
                         .font(.system(.body, design: .monospaced))
                         .foregroundStyle(item.isEffectivelyEmpty ? .secondary : .primary)
+                        .fixedSize()
                     ForEach(0 ..< item.icons.count, id: \.self) { index in
                         Image(nsImage: item.icons[index])
                             .resizable()
@@ -120,6 +142,7 @@ struct WorkspaceBarView: View {
                 }
                 .padding(.horizontal, 8)
                 .frame(height: height - 8)
+                .fixedSize(horizontal: true, vertical: false)
                 .background(
                     Capsule()
                         .fill(item.isFocused ? Color.accentColor.opacity(0.5) : Color.gray.opacity(0.3)),
@@ -136,5 +159,6 @@ struct WorkspaceBarView: View {
                 .fill(Color.gray.opacity(0.8)),
         )
         .frame(height: height)
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
