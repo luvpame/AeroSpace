@@ -2,7 +2,7 @@ import AppKit
 import Common
 import SwiftUI
 
-private let margin: CGFloat = 8
+let workspaceBarMargin: CGFloat = 8
 
 @MainActor
 final class WorkspaceBarController {
@@ -75,17 +75,18 @@ final class WorkspaceBarController {
             case .top:
                 // Embedded into the menu bar band: vertically centered on it, even if the bar
                 // is taller than the band and overflows below
-                let menuBarHeight = screen.frame.maxY - visible.maxY
+                // Flush with the screen top edge. The menu bar band lives there,
+                // so the bar always overlaps it no matter how visibleFrame is inset
                 x = visible.midX - size.width / 2
-                y = screen.frame.maxY - menuBarHeight / 2 - size.height / 2
+                y = screen.frame.maxY - size.height
             case .bottom:
                 x = visible.midX - size.width / 2
-                y = visible.minY + margin
+                y = visible.minY + workspaceBarMargin
             case .left:
-                x = visible.minX + margin
+                x = visible.minX + workspaceBarMargin
                 y = visible.midY - size.height / 2
             case .right:
-                x = visible.maxX - margin - size.width
+                x = visible.maxX - workspaceBarMargin - size.width
                 y = visible.midY - size.height / 2
         }
         panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
