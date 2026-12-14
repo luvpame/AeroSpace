@@ -80,6 +80,16 @@ gaps.outer.bottom =     0
 gaps.outer.top =        0
 gaps.outer.right =      0
 
+# Border around the focused window (luvpame fork feature)
+# The border is drawn outside the window frame, wrapping it
+# Possible values for color: 0xAARRGGBB hex string (alpha, red, green, blue)
+# Fallback values (if you omit the keys): enable = false, width = 2, color = "0xffb8bb26", corner-radius = 0
+[border]
+enable = false
+width = 2
+color = "0xffb8bb26"
+corner-radius = 0
+
 # 'main' binding mode declaration
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
 # 'main' binding mode must be always presented

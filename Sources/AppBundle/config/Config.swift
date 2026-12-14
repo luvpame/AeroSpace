@@ -58,6 +58,7 @@ struct Config: Withable {
     var onFocusedMonitorChanged: Shell<any Command> = .empty
 
     var gaps: Gaps = .zero
+    var border: BorderConfig = BorderConfig()
     var workspaceToMonitorForceAssignment: [String: [MonitorDescription]] = [:]
     var modes: [String: Mode] = [:]
     var onWindowDetected: [WindowDetectedCallback] = []
@@ -67,6 +68,14 @@ struct Config: Withable {
 struct FocusFollowsMouse: Withable {
     var enabled: Bool = false
 }
+
+struct BorderConfig: Withable {
+    var enable: Bool = false
+    var width: Int = 2
+    var color: String = "0xffb8bb26"
+    var cornerRadius: Int = 0
+}
+
 
 enum ConfigVersion: Int, Comparable, CaseIterable, Sendable, CustomStringConvertible {
     case _1 = 1

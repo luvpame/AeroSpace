@@ -1,0 +1,96 @@
+import AppKit
+import Common
+
+@MainActor
+final class FocusBorderController {
+    static let shared: FocusBorderController = FocusBorderController()
+
+    private let panel: FocusBorderPanel = FocusBorderPanel()
+    private let borderView: FocusBorderView = FocusBorderView()
+
+    private init() {
+        panel.contentView = borderView
+    }
+
+    func refresh() async {
+        let border = config.border
+        guard border.enable, TrayMenuModel.shared.isEnabled,
+              let window = globalFocus.windowOrNil as? MacWindow,
+              !window.isFullscreen,
+              window.windowParentCases?.kind != .macosFullscreenWindowsContainer
+        else {
+            panel.close()
+            return
+        }
+        guard let rect = try? await window.getAxRect(.nonCancellable) else {
+            panel.close()
+            return
+        }
+        guard let color = parseHexColorOrNil(border.color) else {
+            panel.close()
+            return
+        }
+        let width = CGFloat(border.width)
+        borderView.borderColor = color
+        borderView.borderWidth = width
+        borderView.cornerRadius = CGFloat(border.cornerRadius)
+        borderView.needsDisplay = true
+        // AX coordinates are top-left origin. Expand the rect outwards, so the stroke wraps the window
+        let height = rect.height + width * 2
+        let panelFrame = NSRect(
+            x: rect.topLeftX - width,
+            y: mainMonitorInfo.height - (rect.topLeftY - width) - height,
+            width: rect.width + width * 2,
+            height: height,
+        )
+        panel.setFrame(panelFrame, display: true)
+        panel.orderFrontRegardless()
+    }
+}
+
+final class FocusBorderPanel: NSPanel {
+    init() {
+        super.init(
+            contentRect: .zero,
+            styleMask: [.nonactivatingPanel, .borderless],
+            backing: .buffered,
+            defer: false,
+        )
+        self.level = .floating
+        self.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        self.isReleasedWhenClosed = false
+        self.hidesOnDeactivate = false
+        self.isMovableByWindowBackground = false
+        self.alphaValue = 1
+        self.hasShadow = false
+        self.isOpaque = false
+        self.backgroundColor = .clear
+        self.ignoresMouseEvents = true
+    }
+}
+
+final class FocusBorderView: NSView {
+    var borderColor: NSColor = .clear
+    var borderWidth: CGFloat = 0
+    var cornerRadius: CGFloat = 0
+
+    override func draw(_: NSRect) {
+        let inset = borderWidth / 2
+        let rect = bounds.insetBy(dx: inset, dy: inset)
+        let path = NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius)
+        path.lineWidth = borderWidth
+        borderColor.setStroke()
+        path.stroke()
+    }
+}
+
+/// Parses 0xAARRGGBB hex color
+private func parseHexColorOrNil(_ string: String) -> NSColor? {
+    guard string.hasPrefix("0x"), let value = UInt32(string.dropFirst(2), radix: 16) else { return nil }
+    return NSColor(
+        srgbRed: CGFloat((value >> 16) & 0xff) / 255,
+        green: CGFloat((value >> 8) & 0xff) / 255,
+        blue: CGFloat(value & 0xff) / 255,
+        alpha: CGFloat((value >> 24) & 0xff) / 255,
+    )
+}
