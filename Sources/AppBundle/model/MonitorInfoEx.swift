@@ -11,7 +11,7 @@ extension MonitorInfo {
         // 'top' is exempt: the bar is embedded into the menu bar band,
         // which visibleRect already excludes
         let bar = config.workspaceBar
-        if isMain, bar.enable, TrayMenuModel.shared.isEnabled {
+        if bar.enable, TrayMenuModel.shared.isEnabled {
             let thickness = bar.height.toDouble()
             switch bar.position {
                 // Margins are bar-relative: for .left, margin-left is the screen-edge side

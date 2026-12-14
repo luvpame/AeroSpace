@@ -4,27 +4,41 @@ import SwiftUI
 
 let workspaceBarMargin: CGFloat = 8
 
+/// One bar panel per monitor
 @MainActor
-final class WorkspaceBarController {
-    static let shared: WorkspaceBarController = WorkspaceBarController()
+private final class WorkspaceBarPanelBundle {
+    let panel: WorkspaceBarPanel = WorkspaceBarPanel()
+    let container: NSView = NSView()
+    var hostingView: NSHostingView<WorkspaceBarView>?
 
-    private let panel: WorkspaceBarPanel = WorkspaceBarPanel()
-    private let container: NSView = NSView()
-    private var hostingView: NSHostingView<WorkspaceBarView>?
-    private var iconCache: [String: NSImage] = [:]
-
-    private init() {
+    init() {
         // The hosting view must not be the window's direct contentView and must not participate
         // in Auto Layout. Resizing it changes its intrinsic size, which re-invalidates window
         // constraints and crashes AppKit with an update-constraints feedback loop.
         panel.contentView = container
     }
+}
+
+@MainActor
+final class WorkspaceBarController {
+    static let shared: WorkspaceBarController = WorkspaceBarController()
+
+    private var bundles: [Int: WorkspaceBarPanelBundle] = [:] // keyed by the index in NSScreen.screens
+    private var iconCache: [String: NSImage] = [:]
+
+    private init() {}
 
     func refresh() {
         let bar = config.workspaceBar
-        guard bar.enable, TrayMenuModel.shared.isEnabled else {
-            panel.close()
+        let screens = NSScreen.screens
+        guard bar.enable, TrayMenuModel.shared.isEnabled, !screens.isEmpty else {
+            for (_, bundle) in bundles { bundle.panel.close() }
             return
+        }
+        // Garbage collect panels of disconnected monitors
+        for index in bundles.keys where index >= screens.count {
+            bundles[index]?.panel.close()
+            bundles[index] = nil
         }
         let focus = globalFocus
         let items: [WorkspaceBarItem] = Workspace.all.map { workspace in
@@ -43,54 +57,59 @@ final class WorkspaceBarController {
         }
         let height = CGFloat(bar.height)
         let vertical = bar.position == .left || bar.position == .right
-        let view = WorkspaceBarView(items: items, height: height, vertical: vertical) { name in
-            guard let token: RunSessionGuard = .isServerEnabled else { return }
-            Task.startUnstructured {
-                try await runLightSession(.workspaceBar, token) {
-                    _ = Workspace.get(byName: name).focusWorkspace()
+        for (index, screen) in screens.enumerated() {
+            // Not bundles[index, default:], which doesn't store the default when read
+            let bundle = bundles[index] ?? {
+                let created = WorkspaceBarPanelBundle()
+                bundles[index] = created
+                return created
+            }()
+            let view = WorkspaceBarView(items: items, height: height, vertical: vertical) { name in
+                guard let token: RunSessionGuard = .isServerEnabled else { return }
+                Task.startUnstructured {
+                    try await runLightSession(.workspaceBar, token) {
+                        _ = Workspace.get(byName: name).focusWorkspace()
+                    }
                 }
             }
+            if let hostingView = bundle.hostingView {
+                hostingView.rootView = view
+            } else {
+                let hostingView = NSHostingView(rootView: view)
+                bundle.hostingView = hostingView
+                bundle.container.addSubview(hostingView)
+            }
+            guard let hostingView = bundle.hostingView else { continue }
+            // Round up fractional sizes. Anything else can oscillate by a fraction of a point
+            // between the fitting size and the rendered size
+            let fitting = hostingView.fittingSize
+            let size = NSSize(width: ceil(fitting.width), height: ceil(fitting.height))
+            hostingView.frame = NSRect(origin: .zero, size: size)
+            bundle.container.frame = NSRect(origin: .zero, size: size)
+            // NSScreen frames are in AppKit coordinates (bottom-left origin) already.
+            // visibleFrame excludes the menu bar and the dock
+            let visible = screen.visibleFrame
+            let x: CGFloat
+            let y: CGFloat
+            switch bar.position {
+                case .top:
+                    // Flush with the screen top edge. The menu bar band lives there,
+                    // so the bar always overlaps it no matter how visibleFrame is inset
+                    x = visible.midX - size.width / 2
+                    y = screen.frame.maxY - size.height
+                case .bottom:
+                    x = visible.midX - size.width / 2
+                    y = visible.minY + workspaceBarMargin
+                case .left:
+                    x = visible.minX + bar.marginLeft.toDouble()
+                    y = visible.midY - size.height / 2
+                case .right:
+                    x = visible.maxX - bar.marginRight.toDouble() - size.width
+                    y = visible.midY - size.height / 2
+            }
+            bundle.panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
+            bundle.panel.orderFrontRegardless()
         }
-        if let hostingView {
-            hostingView.rootView = view
-        } else {
-            let hostingView = NSHostingView(rootView: view)
-            self.hostingView = hostingView
-            container.addSubview(hostingView)
-        }
-        guard let hostingView else { return }
-        // Round up fractional sizes. Anything else can oscillate by a fraction of a point
-        // between the fitting size and the rendered size
-        let fitting = hostingView.fittingSize
-        let size = NSSize(width: ceil(fitting.width), height: ceil(fitting.height))
-        hostingView.frame = NSRect(origin: .zero, size: size)
-        container.frame = NSRect(origin: .zero, size: size)
-        // NSScreen frames are in AppKit coordinates (bottom-left origin) already.
-        // visibleFrame excludes the menu bar and the dock
-        guard let screen = NSScreen.main else { return }
-        let visible = screen.visibleFrame
-        let x: CGFloat
-        let y: CGFloat
-        switch bar.position {
-            case .top:
-                // Embedded into the menu bar band: vertically centered on it, even if the bar
-                // is taller than the band and overflows below
-                // Flush with the screen top edge. The menu bar band lives there,
-                // so the bar always overlaps it no matter how visibleFrame is inset
-                x = visible.midX - size.width / 2
-                y = screen.frame.maxY - size.height
-            case .bottom:
-                x = visible.midX - size.width / 2
-                y = visible.minY + workspaceBarMargin
-            case .left:
-                x = visible.minX + bar.marginLeft.toDouble()
-                y = visible.midY - size.height / 2
-            case .right:
-                x = visible.maxX - bar.marginRight.toDouble() - size.width
-                y = visible.midY - size.height / 2
-        }
-        panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
-        panel.orderFrontRegardless()
     }
 
     private func iconOrNil(bundleId: String) -> NSImage? {
