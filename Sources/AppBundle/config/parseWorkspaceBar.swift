@@ -12,6 +12,6 @@ func parseWorkspaceBar(_ rawConfig: OrderedJson, _ backtrace: ConfigBacktrace, _
 private func parseWorkspaceBarPosition(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<WorkspaceBarPosition> {
     parseString(raw, backtrace).flatMap {
         WorkspaceBarPosition(rawValue: $0)
-            .toResult(.init(backtrace, "Can't parse workspace-bar position '\($0)'. Possible values: top, bottom"))
+            .toResult(.init(backtrace, "Can't parse workspace-bar position '\($0)'. Possible values: top, bottom, left, right"))
     }
 }

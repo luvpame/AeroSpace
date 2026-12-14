@@ -93,7 +93,9 @@ corner-radius = 0
 # Persistent floating bar with workspaces and their app icons (luvpame fork feature)
 # The bar is centered horizontally on the main monitor
 # Clicking a workspace segment focuses the workspace
-# Possible values for position: top|bottom
+# Possible values for position: top|bottom|left|right
+# top embeds the bar into the menu bar. left|right are vertical strips centered on the screen edge
+# On notch screens the notch occupies the top center, so prefer left|right|bottom there
 # Fallback values (if you omit the keys): enable = false, position = "top", height = 32, show-app-icons = true
 [workspace-bar]
 enable = false

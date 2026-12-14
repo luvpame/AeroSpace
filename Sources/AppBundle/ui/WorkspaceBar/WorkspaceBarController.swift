@@ -42,7 +42,8 @@ final class WorkspaceBarController {
             )
         }
         let height = CGFloat(bar.height)
-        let view = WorkspaceBarView(items: items, height: height) { name in
+        let vertical = bar.position == .left || bar.position == .right
+        let view = WorkspaceBarView(items: items, height: height, vertical: vertical) { name in
             guard let token: RunSessionGuard = .isServerEnabled else { return }
             Task.startUnstructured {
                 try await runLightSession(.workspaceBar, token) {
@@ -65,13 +66,27 @@ final class WorkspaceBarController {
         hostingView.frame = NSRect(origin: .zero, size: size)
         container.frame = NSRect(origin: .zero, size: size)
         // NSScreen frames are in AppKit coordinates (bottom-left origin) already.
-        // visibleFrame excludes the menu bar and the dock, which is exactly what we want
+        // visibleFrame excludes the menu bar and the dock
         guard let screen = NSScreen.main else { return }
         let visible = screen.visibleFrame
-        let x = visible.midX - size.width / 2
-        let y = switch bar.position {
-            case .top: visible.maxY - margin - size.height
-            case .bottom: visible.minY + margin
+        let x: CGFloat
+        let y: CGFloat
+        switch bar.position {
+            case .top:
+                // Embedded into the menu bar band: vertically centered on it, even if the bar
+                // is taller than the band and overflows below
+                let menuBarHeight = screen.frame.maxY - visible.maxY
+                x = visible.midX - size.width / 2
+                y = screen.frame.maxY - menuBarHeight / 2 - size.height / 2
+            case .bottom:
+                x = visible.midX - size.width / 2
+                y = visible.minY + margin
+            case .left:
+                x = visible.minX + margin
+                y = visible.midY - size.height / 2
+            case .right:
+                x = visible.maxX - margin - size.width
+                y = visible.midY - size.height / 2
         }
         panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
         panel.orderFrontRegardless()
@@ -121,44 +136,81 @@ struct WorkspaceBarItem {
 struct WorkspaceBarView: View {
     let items: [WorkspaceBarItem]
     let height: CGFloat
+    let vertical: Bool
     let onSelect: (String) -> Void
 
     private var iconSize: CGFloat { height - 14 }
 
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(items, id: \.name) { item in
-                HStack(spacing: 4) {
-                    Text(item.name)
-                        .font(.system(.body, design: .monospaced))
-                        .foregroundStyle(item.isEffectivelyEmpty ? .secondary : .primary)
-                        .fixedSize()
-                    ForEach(0 ..< item.icons.count, id: \.self) { index in
-                        Image(nsImage: item.icons[index])
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: iconSize, height: iconSize)
-                    }
-                }
-                .padding(.horizontal, 8)
-                .frame(height: height - 8)
-                .fixedSize(horizontal: true, vertical: false)
+        if vertical {
+            strip(axis: .vertical)
+                .padding(4)
                 .background(
                     Capsule()
-                        .fill(item.isFocused ? Color.accentColor.opacity(0.5) : Color.gray.opacity(0.3)),
+                        .fill(Color.gray.opacity(0.8)),
                 )
-                .contentShape(Capsule())
-                .onTapGesture {
-                    onSelect(item.name)
-                }
+                .frame(width: height)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            strip(axis: .horizontal)
+                .padding(4)
+                .background(
+                    Capsule()
+                        .fill(Color.gray.opacity(0.8)),
+                )
+                .frame(height: height)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
+    @ViewBuilder
+    private func strip(axis: Axis) -> some View {
+        if axis == .vertical {
+            VStack(spacing: 4) {
+                segments(axis: axis)
+            }
+        } else {
+            HStack(spacing: 4) {
+                segments(axis: axis)
             }
         }
-        .padding(4)
+    }
+
+    @ViewBuilder
+    private func segments(axis: Axis) -> some View {
+        ForEach(items, id: \.name) { item in
+            segment(item: item, axis: axis)
+        }
+    }
+
+    @ViewBuilder
+    private func segment(item: WorkspaceBarItem, axis: Axis) -> some View {
+        let content = if axis == .vertical {
+            AnyLayout(VStackLayout(spacing: 2))
+        } else {
+            AnyLayout(HStackLayout(spacing: 4))
+        }
+        content {
+            Text(item.name)
+                .font(.system(.body, design: .monospaced))
+                .foregroundStyle(item.isEffectivelyEmpty ? .secondary : .primary)
+                .fixedSize()
+            ForEach(0 ..< item.icons.count, id: \.self) { index in
+                Image(nsImage: item.icons[index])
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: iconSize, height: iconSize)
+            }
+        }
+        .padding(axis == .vertical ? .vertical : .horizontal, 8)
+        .frame(maxWidth: axis == .vertical ? .infinity : nil)
         .background(
             Capsule()
-                .fill(Color.gray.opacity(0.8)),
+                .fill(item.isFocused ? Color.accentColor.opacity(0.5) : Color.gray.opacity(0.3)),
         )
-        .frame(height: height)
-        .fixedSize(horizontal: true, vertical: false)
+        .contentShape(Capsule())
+        .onTapGesture {
+            onSelect(item.name)
+        }
     }
 }

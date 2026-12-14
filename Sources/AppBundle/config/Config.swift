@@ -85,7 +85,7 @@ struct WorkspaceBarConfig: Withable {
 }
 
 enum WorkspaceBarPosition: String {
-    case top, bottom
+    case top, bottom, left, right
 }
 
 enum ConfigVersion: Int, Comparable, CaseIterable, Sendable, CustomStringConvertible {
