@@ -50,7 +50,12 @@ final class WorkspaceBarController {
                 .visibleWorkspace.name
             // Group workspaces by the monitor they belong to, in monitor order.
             // Every workspace always belongs to exactly one monitor in AeroSpace's model
-            let sortedMonitors = globalSortedMonitorInfos
+            // Primary display (index 1 in NSScreen.screens) first, then the rest in stable
+            // screen order. Deliberately not isMain, which follows the keyboard focus
+            // and would reshuffle the sections whenever focus crosses monitors
+            let sortedMonitors = globalSortedMonitorInfos.sorted { a, b in
+                a.monitorAppKitNsScreenScreensId < b.monitorAppKitNsScreenScreensId
+            }
             var sections: [[WorkspaceBarItem]] = sortedMonitors.map { _ in [] }
             for workspace in Workspace.all {
                 var bundleIds: [String] = []
