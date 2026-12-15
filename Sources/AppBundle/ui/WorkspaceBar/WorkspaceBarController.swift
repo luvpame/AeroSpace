@@ -41,23 +41,29 @@ final class WorkspaceBarController {
             bundles[index] = nil
         }
         let focus = globalFocus
-        let items: [WorkspaceBarItem] = Workspace.all.map { workspace in
-            var bundleIds: [String] = []
-            for window in workspace.allLeafWindowsRecursive {
-                if let bundleId = window.app.rawAppBundleId, !bundleIds.contains(bundleId) {
-                    bundleIds.append(bundleId)
-                }
-            }
-            return WorkspaceBarItem(
-                name: workspace.name,
-                isFocused: workspace == focus.workspace,
-                isEffectivelyEmpty: workspace.isEffectivelyEmpty,
-                icons: bar.showAppIcons ? bundleIds.map { iconOrNil(bundleId: $0) ?? fallbackIcon() } : [],
-            )
-        }
         let height = CGFloat(bar.height)
         let vertical = bar.position == .left || bar.position == .right
         for (index, screen) in screens.enumerated() {
+            // monitorAppKitNsScreenScreensId is the 1-based index in NSScreen.screens
+            let visibleWorkspaceName = globalUnsortedMonitorInfos
+                .first { $0.monitorAppKitNsScreenScreensId == index + 1 }?
+                .visibleWorkspace.name
+            let items: [WorkspaceBarItem] = Workspace.all.map { workspace in
+                var bundleIds: [String] = []
+                for window in workspace.allLeafWindowsRecursive {
+                    if let bundleId = window.app.rawAppBundleId, !bundleIds.contains(bundleId) {
+                        bundleIds.append(bundleId)
+                    }
+                }
+                let isFocused = workspace == focus.workspace
+                return WorkspaceBarItem(
+                    name: workspace.name,
+                    isFocused: isFocused,
+                    isVisibleOnThisMonitor: !isFocused && workspace.name == visibleWorkspaceName,
+                    isEffectivelyEmpty: workspace.isEffectivelyEmpty,
+                    icons: bar.showAppIcons ? bundleIds.map { iconOrNil(bundleId: $0) ?? fallbackIcon() } : [],
+                )
+            }
             // Not bundles[index, default:], which doesn't store the default when read
             let bundle = bundles[index] ?? {
                 let created = WorkspaceBarPanelBundle()
@@ -151,6 +157,8 @@ final class WorkspaceBarPanel: NSPanel {
 struct WorkspaceBarItem {
     let name: String
     let isFocused: Bool
+    // Visible on the monitor this bar is drawn on, without being focused
+    let isVisibleOnThisMonitor: Bool
     let isEffectivelyEmpty: Bool
     let icons: [NSImage]
 }
@@ -228,7 +236,13 @@ struct WorkspaceBarView: View {
         .frame(maxWidth: axis == .vertical ? .infinity : nil)
         .background(
             Capsule()
-                .fill(item.isFocused ? Color.accentColor.opacity(0.5) : Color.gray.opacity(0.3)),
+                .fill(
+                    item.isFocused
+                        ? Color.accentColor.opacity(0.5)
+                        : item.isVisibleOnThisMonitor
+                            ? Color.white.opacity(0.45)
+                            : Color.gray.opacity(0.3),
+                ),
         )
         .contentShape(Capsule())
         .onTapGesture {
