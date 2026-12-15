@@ -36,6 +36,26 @@ func singleValueSubArgParser<Root, Value>(
     }
 }
 
+func parseEnumSubArg<T: RawRepresentable & CaseIterable & Sendable>(
+    _ type: T.Type,
+    placeholder: String,
+) -> ArgParserFun<SubArgParserInput, T> where T.RawValue == String {
+    { input in
+        if let arg = input.nonFlagArgOrNil() {
+            .init(parseEnum(arg, T.self), advanceBy: 1)
+        } else {
+            .fail("\(placeholder) is mandatory", advanceBy: 0)
+        }
+    }
+}
+
+func parseOptionalEnumSubArg<T: RawRepresentable & CaseIterable & Sendable>(
+    _ type: T.Type,
+    placeholder: String,
+) -> ArgParserFun<SubArgParserInput, T?> where T.RawValue == String {
+    upcastArgParserFun(parseEnumSubArg(type, placeholder: placeholder))
+}
+
 func constSubArgParserFun<Value: Sendable>(_ const: Value) -> ArgParserFun<SubArgParserInput, Value> {
     return { _ in .succ(const, advanceBy: 0) }
 }

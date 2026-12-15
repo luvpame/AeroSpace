@@ -1,6 +1,6 @@
 public struct TestNotCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    public init() {}
     public static let parser: CmdParser<Self> = .init(
         kind: .testNot,
         help: test_not_help_generated,
@@ -9,11 +9,11 @@ public struct TestNotCmdArgs: CmdArgs {
     )
     public typealias ExitCodeType = ConditionalExitCode
 
-    public var testArgs = TestCmdArgs(rawArgs: [])
+    public var testArgs = TestCmdArgs()
 }
 
 func parseTestNotCmdArgs(_ args: StrArrSlice) -> ParsedCmd<TestNotCmdArgs> {
-    parseSpecificCmdArgs(TestCmdArgs(rawArgs: args), args).map {
-        TestNotCmdArgs(rawArgs: args).with(\.testArgs, $0)
+    parseSpecificCmdArgs(TestCmdArgs(), args).map {
+        TestNotCmdArgs().with(\.testArgs, $0)
     }
 }

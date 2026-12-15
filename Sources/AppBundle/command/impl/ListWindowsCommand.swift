@@ -3,7 +3,6 @@ import Common
 
 struct ListWindowsCommand: Command {
     let args: ListWindowsCmdArgs
-    /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
         let focus = globalFocus
@@ -52,17 +51,7 @@ struct ListWindowsCommand: Command {
             _list = _list.sortedBy([{ $0.window.app.name ?? "" }, { $0.title ?? "" }])
 
             let list = _list.map { AeroObj.window($0) }
-            if args.json {
-                return switch list.formatToJson(args.format, ignoreRightPaddingVar: args._format.isEmpty) {
-                    case .success(let json): .succ(io.out(json))
-                    case .failure(let msg): .fail(io.err(msg))
-                }
-            } else {
-                return switch list.format(args.format) {
-                    case .success(let lines): .succ(io.out(lines))
-                    case .failure(let msg): .fail(io.err(msg.map(\.description).joinErrors()))
-                }
-            }
+            return formatAeroObjListOutput(args, count: windows.count, list: list, io: io)
         }
     }
 }

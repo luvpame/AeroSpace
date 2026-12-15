@@ -1,22 +1,3 @@
-let subcommandParsers: [String: any SubCommandParserProtocol] = initSubcommands()
+typealias SubcommandParser = @Sendable (StrArrSlice) -> ParsedCmd<any CmdArgs>
 
-protocol SubCommandParserProtocol<T>: Sendable {
-    associatedtype T where T: CmdArgs
-    var _parse: @Sendable (StrArrSlice) -> ParsedCmd<T> { get }
-}
-
-extension SubCommandParserProtocol {
-    func parse(args: StrArrSlice) -> ParsedCmd<any CmdArgs> { _parse(args).map(id) }
-}
-
-struct SubCommandParser<T: CmdArgs>: SubCommandParserProtocol, Sendable {
-    let _parse: @Sendable (StrArrSlice) -> ParsedCmd<T>
-
-    init(_ parser: @escaping @Sendable (StrArrSlice) -> ParsedCmd<T>) {
-        _parse = parser
-    }
-
-    init(_ raw: @escaping @Sendable (StrArrSlice) -> T) {
-        _parse = { args in parseSpecificCmdArgs(raw(args), args) }
-    }
-}
+let subcommandParsers: [String: SubcommandParser] = initSubcommands()

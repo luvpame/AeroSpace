@@ -52,105 +52,65 @@ public enum CmdKind: String, CaseIterable, Equatable, Sendable {
     case workspaceBackAndForth = "workspace-back-and-forth"
 }
 
-func initSubcommands() -> [String: any SubCommandParserProtocol] {
-    var result: [String: any SubCommandParserProtocol] = [:]
-    for kind in CmdKind.allCases {
-        switch kind {
-            case .balanceSizes:
-                result[kind.rawValue] = SubCommandParser(BalanceSizesCmdArgs.init)
-            case .close:
-                result[kind.rawValue] = SubCommandParser(CloseCmdArgs.init)
-            case .closeAllWindowsButCurrent:
-                result[kind.rawValue] = SubCommandParser(CloseAllWindowsButCurrentCmdArgs.init)
-            case .config:
-                result[kind.rawValue] = SubCommandParser(parseConfigCmdArgs)
-            case .debugWindows:
-                result[kind.rawValue] = SubCommandParser(DebugWindowsCmdArgs.init)
-            case .echo:
-                result[kind.rawValue] = SubCommandParser(EchoCmdArgs.init)
-            case .enable:
-                result[kind.rawValue] = SubCommandParser(parseEnableCmdArgs)
-            case .eval:
-                result[kind.rawValue] = SubCommandParser(EvalCmdArgs.init)
-            case .execAndForget:
-                break // exec-and-forget is parsed separately
-            case ._false:
-                result[kind.rawValue] = SubCommandParser(FalseCmdArgs.init)
-            case .flattenWorkspaceTree:
-                result[kind.rawValue] = SubCommandParser(FlattenWorkspaceTreeCmdArgs.init)
-            case .focus:
-                result[kind.rawValue] = SubCommandParser(parseFocusCmdArgs)
-            case .focusBackAndForth:
-                result[kind.rawValue] = SubCommandParser(FocusBackAndForthCmdArgs.init)
-            case .focusMonitor:
-                result[kind.rawValue] = SubCommandParser(parseFocusMonitorCmdArgs)
-            case .fullscreen:
-                result[kind.rawValue] = SubCommandParser(parseFullscreenCmdArgs)
-            case .joinWith:
-                result[kind.rawValue] = SubCommandParser(JoinWithCmdArgs.init)
-            case .layout:
-                result[kind.rawValue] = SubCommandParser(parseLayoutCmdArgs)
-            case .listApps:
-                result[kind.rawValue] = SubCommandParser(parseListAppsCmdArgs)
-            case .listExecEnvVars:
-                result[kind.rawValue] = SubCommandParser(ListExecEnvVarsCmdArgs.init)
-            case .listModes:
-                result[kind.rawValue] = SubCommandParser(parseListModesCmdArgs)
-            case .listMonitors:
-                result[kind.rawValue] = SubCommandParser(parseListMonitorsCmdArgs)
-            case .listWindows:
-                result[kind.rawValue] = SubCommandParser(parseListWindowsCmdArgs)
-            case .listWorkspaces:
-                result[kind.rawValue] = SubCommandParser(parseListWorkspacesCmdArgs)
-            case .macosNativeFullscreen:
-                result[kind.rawValue] = SubCommandParser(parseMacosNativeFullscreenCmdArgs)
-            case .macosNativeMinimize:
-                result[kind.rawValue] = SubCommandParser(MacosNativeMinimizeCmdArgs.init)
-            case .mode:
-                result[kind.rawValue] = SubCommandParser(ModeCmdArgs.init)
-            case .move:
-                result[kind.rawValue] = SubCommandParser(parseMoveCmdArgs)
-                // deprecated
-                result["move-through"] = SubCommandParser(parseMoveCmdArgs)
-            case .moveMouse:
-                result[kind.rawValue] = SubCommandParser(parseMoveMouseCmdArgs)
-            case .moveNodeToMonitor:
-                result[kind.rawValue] = SubCommandParser(parseMoveNodeToMonitorCmdArgs)
-            case .moveNodeToWorkspace:
-                result[kind.rawValue] = SubCommandParser(parseMoveNodeToWorkspaceCmdArgs)
-            case .moveWorkspaceToMonitor:
-                result[kind.rawValue] = SubCommandParser(parseWorkspaceToMonitorCmdArgs)
-                // deprecated
-                result["move-workspace-to-display"] = SubCommandParser(MoveWorkspaceToMonitorCmdArgs.init)
-            case .reloadConfig:
-                result[kind.rawValue] = SubCommandParser(ReloadConfigCmdArgs.init)
-            case .resize:
-                result[kind.rawValue] = SubCommandParser(parseResizeCmdArgs)
-            case .runCallback:
-                result[kind.rawValue] = SubCommandParser(parseRunCallbackCmdArgs)
-            case .split:
-                result[kind.rawValue] = SubCommandParser(parseSplitCmdArgs)
-            case .subscribe:
-                result[kind.rawValue] = SubCommandParser(parseSubscribeCmdArgs)
-            case .summonWorkspace:
-                result[kind.rawValue] = SubCommandParser(SummonWorkspaceCmdArgs.init)
-            case .swap:
-                result[kind.rawValue] = SubCommandParser(parseSwapCmdArgs)
-            case .test:
-                result[kind.rawValue] = SubCommandParser(parseTestCmdArgs)
-            case .testNot:
-                result[kind.rawValue] = SubCommandParser(parseTestNotCmdArgs)
-            case .triggerBinding:
-                result[kind.rawValue] = SubCommandParser(parseTriggerBindingCmdArgs)
-            case ._true:
-                result[kind.rawValue] = SubCommandParser(TrueCmdArgs.init)
-            case .volume:
-                result[kind.rawValue] = SubCommandParser(VolumeCmdArgs.init)
-            case .workspace:
-                result[kind.rawValue] = SubCommandParser(parseWorkspaceCmdArgs)
-            case .workspaceBackAndForth:
-                result[kind.rawValue] = SubCommandParser(WorkspaceBackAndForthCmdArgs.init)
-        }
+func initSubcommands() -> [String: SubcommandParser] {
+    var result: [String: SubcommandParser] = [:]
+
+    func addRaw<T: CmdArgs>(_ kind: CmdKind, _ constructor: @escaping @Sendable () -> T) {
+        result[kind.rawValue] = { args in parseSpecificCmdArgs(constructor(), args).map(id) }
     }
+    func addParsed<T: CmdArgs>(_ kind: CmdKind, _ parser: @escaping @Sendable (StrArrSlice) -> ParsedCmd<T>) {
+        result[kind.rawValue] = { args in parser(args).map(id) }
+    }
+    func addAlias<T: CmdArgs>(_ alias: String, _ parser: @escaping @Sendable (StrArrSlice) -> ParsedCmd<T>) {
+        result[alias] = { args in parser(args).map(id) }
+    }
+
+    addRaw(.balanceSizes, BalanceSizesCmdArgs.init)
+    addRaw(.close, CloseCmdArgs.init)
+    addRaw(.closeAllWindowsButCurrent, CloseAllWindowsButCurrentCmdArgs.init)
+    addParsed(.config, parseConfigCmdArgs)
+    addRaw(.debugWindows, DebugWindowsCmdArgs.init)
+    addRaw(.echo, EchoCmdArgs.init)
+    addParsed(.enable, parseEnableCmdArgs)
+    addRaw(.eval, EvalCmdArgs.init)
+    addRaw(._false, FalseCmdArgs.init)
+    addRaw(.flattenWorkspaceTree, FlattenWorkspaceTreeCmdArgs.init)
+    addParsed(.focus, parseFocusCmdArgs)
+    addRaw(.focusBackAndForth, FocusBackAndForthCmdArgs.init)
+    addParsed(.focusMonitor, parseFocusMonitorCmdArgs)
+    addParsed(.fullscreen, parseFullscreenCmdArgs)
+    addRaw(.joinWith, JoinWithCmdArgs.init)
+    addParsed(.layout, parseLayoutCmdArgs)
+    addParsed(.listApps, parseListAppsCmdArgs)
+    addRaw(.listExecEnvVars, ListExecEnvVarsCmdArgs.init)
+    addParsed(.listModes, parseListModesCmdArgs)
+    addParsed(.listMonitors, parseListMonitorsCmdArgs)
+    addParsed(.listWindows, parseListWindowsCmdArgs)
+    addParsed(.listWorkspaces, parseListWorkspacesCmdArgs)
+    addParsed(.macosNativeFullscreen, parseMacosNativeFullscreenCmdArgs)
+    addRaw(.macosNativeMinimize, MacosNativeMinimizeCmdArgs.init)
+    addRaw(.mode, ModeCmdArgs.init)
+    addParsed(.move, parseMoveCmdArgs)
+    addAlias("move-through", parseMoveCmdArgs) // deprecated
+    addParsed(.moveMouse, parseMoveMouseCmdArgs)
+    addParsed(.moveNodeToMonitor, parseMoveNodeToMonitorCmdArgs)
+    addParsed(.moveNodeToWorkspace, parseMoveNodeToWorkspaceCmdArgs)
+    addParsed(.moveWorkspaceToMonitor, parseWorkspaceToMonitorCmdArgs)
+    result["move-workspace-to-display"] = { args in parseSpecificCmdArgs(MoveWorkspaceToMonitorCmdArgs(), args).map(id) } // deprecated
+    addRaw(.reloadConfig, ReloadConfigCmdArgs.init)
+    addParsed(.resize, parseResizeCmdArgs)
+    addParsed(.runCallback, parseRunCallbackCmdArgs)
+    addParsed(.split, parseSplitCmdArgs)
+    addParsed(.subscribe, parseSubscribeCmdArgs)
+    addRaw(.summonWorkspace, SummonWorkspaceCmdArgs.init)
+    addParsed(.swap, parseSwapCmdArgs)
+    addParsed(.test, parseTestCmdArgs)
+    addParsed(.testNot, parseTestNotCmdArgs)
+    addParsed(.triggerBinding, parseTriggerBindingCmdArgs)
+    addRaw(._true, TrueCmdArgs.init)
+    addRaw(.volume, VolumeCmdArgs.init)
+    addParsed(.workspace, parseWorkspaceCmdArgs)
+    addRaw(.workspaceBackAndForth, WorkspaceBackAndForthCmdArgs.init)
+
     return result
 }

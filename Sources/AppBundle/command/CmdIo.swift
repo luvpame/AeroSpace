@@ -24,8 +24,6 @@ extension CmdIo {
     @discardableResult func out(_ msg: String) -> IoSideEffect { stdout.append(msg); return .instance }
     @discardableResult func err(_ msg: String) -> IoSideEffect { stderr.append(msg); return .instance }
     @discardableResult func out(_ msg: [String]) -> IoSideEffect { stdout += msg; return .instance }
-    // periphery:ignore
-    @discardableResult func err(_ msg: [String]) -> IoSideEffect { stderr += msg; return .instance }
 }
 
 final class CmdIoImpl: CmdIo {

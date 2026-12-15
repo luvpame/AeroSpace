@@ -1,6 +1,5 @@
 public struct CloseAllWindowsButCurrentCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .closeAllWindowsButCurrent,
         help: close_all_windows_but_current_help_generated,
@@ -10,5 +9,5 @@ public struct CloseAllWindowsButCurrentCmdArgs: CmdArgs {
         posArgs: [],
     )
 
-    public var closeArgs = CloseCmdArgs(rawArgs: [])
+    public var closeArgs = CloseCmdArgs()
 }

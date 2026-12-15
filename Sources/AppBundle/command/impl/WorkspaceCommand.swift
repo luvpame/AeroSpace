@@ -4,7 +4,6 @@ import Foundation
 
 struct WorkspaceCommand: Command {
     let args: WorkspaceCmdArgs
-    /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode { // todo refactor
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
@@ -24,7 +23,7 @@ struct WorkspaceCommand: Command {
             case .direct(let name):
                 workspaceName = name.raw
                 if args.autoBackAndForth && focusedWs.name == workspaceName {
-                    return WorkspaceBackAndForthCommand(args: WorkspaceBackAndForthCmdArgs(rawArgs: [])).run(env, io)
+                    return WorkspaceBackAndForthCommand(args: WorkspaceBackAndForthCmdArgs()).run(env, io)
                 }
         }
         if focusedWs.name == workspaceName {

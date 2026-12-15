@@ -1,6 +1,6 @@
 public struct EchoCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    public init() {}
     public static let parser: CmdParser<Self> = .init(
         kind: .echo,
         help: echo_help_generated,

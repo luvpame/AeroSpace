@@ -1,6 +1,5 @@
 public struct SwapCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .swap,
         help: swap_help_generated,
@@ -9,7 +8,7 @@ public struct SwapCmdArgs: CmdArgs {
             "--wrap-around": trueBoolFlag(\.wrapAround),
             "--window-id": windowIdSubArgParser(),
         ],
-        posArgs: [newMandatoryPosArgParser(\.target, parseCardinalOrDfsDirection, placeholder: CardinalOrDfsDirection.unionLiteral)],
+        posArgs: [newMandatoryPosArgParser(\.target, parseEnumPosArg, placeholder: CardinalOrDfsDirection.unionLiteral)],
     )
 
     public var target: Lateinit<CardinalOrDfsDirection> = .uninitialized
@@ -18,5 +17,5 @@ public struct SwapCmdArgs: CmdArgs {
 }
 
 func parseSwapCmdArgs(_ args: StrArrSlice) -> ParsedCmd<SwapCmdArgs> {
-    return parseSpecificCmdArgs(SwapCmdArgs(rawArgs: args), args)
+    return parseSpecificCmdArgs(SwapCmdArgs(), args)
 }

@@ -21,11 +21,8 @@ public final class SecureInputPanel: NSPanelHud {
             if isVisible { return }
             self.contentView?.subviews.removeAll()
             hostingView = NSHostingView(rootView: SecureInputView())
-            hostingView.frame = NSRect(x: 0, y: 0, width: iconSize.width, height: iconSize.height)
             self.contentView?.addSubview(hostingView)
-            let x = mainMonitorInfo.width - iconSize.width - 20
-            let panelFrame = NSRect(x: x, y: 20, width: iconSize.width, height: iconSize.width)
-            self.setFrame(panelFrame, display: true)
+            updateFrame(isMinimized: true)
             self.orderFrontRegardless()
         } else {
             close()

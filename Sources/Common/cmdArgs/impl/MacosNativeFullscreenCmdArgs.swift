@@ -1,6 +1,5 @@
 public struct MacosNativeFullscreenCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .macosNativeFullscreen,
         help: macos_native_fullscreen_help_generated,
@@ -16,7 +15,7 @@ public struct MacosNativeFullscreenCmdArgs: CmdArgs {
 }
 
 func parseMacosNativeFullscreenCmdArgs(_ args: StrArrSlice) -> ParsedCmd<MacosNativeFullscreenCmdArgs> {
-    parseSpecificCmdArgs(MacosNativeFullscreenCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(MacosNativeFullscreenCmdArgs(), args)
         .filter("--fail-if-noop requires 'on' or 'off' argument") { $0.failIfNoop.implies($0.toggle == .on || $0.toggle == .off) }
 }
 

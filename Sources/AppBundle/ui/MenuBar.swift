@@ -15,12 +15,7 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
         if viewModel.axPermissionStatus == .granted {
             if let token: RunSessionGuard = .isServerEnabled, viewModel.lastReloadConfigContainedWarnings {
                 Button {
-                    Task.startUnstructured {
-                        try await runLightSession(.menuBarButton, token) {
-                            let args: ReloadConfigCmdArgs = ReloadConfigCmdArgs(rawArgs: []).with(\.warningsAsErrors, true)
-                            _ = await reloadConfig_nonCancellable(args: args)
-                        }
-                    }
+                    reloadConfigAction(token: token, warningsAsErrors: true)
                 } label: {
                     Label("Config contains warnings...", systemImage: "exclamationmark.triangle.fill")
                 }
@@ -108,16 +103,21 @@ func openConfigButton(showShortcutGroup: Bool = false) -> some View {
     }
 }
 
+@MainActor
+func reloadConfigAction(token: RunSessionGuard, warningsAsErrors: Bool) {
+    Task.startUnstructured {
+        try await runLightSession(.menuBarButton, token) {
+            let args: ReloadConfigCmdArgs = ReloadConfigCmdArgs().with(\.warningsAsErrors, warningsAsErrors)
+            _ = await reloadConfig_nonCancellable(args: args)
+        }
+    }
+}
+
 @MainActor @ViewBuilder
 func reloadConfigButton(showShortcutGroup: Bool = false, warningsAsErrors: Bool) -> some View {
     if let token: RunSessionGuard = .isServerEnabled {
         let button = Button("Reload config") {
-            Task.startUnstructured {
-                try await runLightSession(.menuBarButton, token) {
-                    let args: ReloadConfigCmdArgs = ReloadConfigCmdArgs(rawArgs: []).with(\.warningsAsErrors, warningsAsErrors)
-                    _ = await reloadConfig_nonCancellable(args: args)
-                }
-            }
+            reloadConfigAction(token: token, warningsAsErrors: warningsAsErrors)
         }.keyboardShortcut("R", modifiers: .command)
         switch showShortcutGroup {
             case true: shortcutGroup(label: Text("⌘ R"), content: button)

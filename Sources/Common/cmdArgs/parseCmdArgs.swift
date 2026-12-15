@@ -3,8 +3,8 @@ public func parseCmdArgs(_ args: StrArrSlice) -> ParsedCmd<any CmdArgs> {
     if subcommand.isEmpty {
         return .failure("Can't parse empty string command", EXIT_CODE_TWO)
     }
-    if let subcommandParser: any SubCommandParserProtocol = subcommandParsers[subcommand] {
-        return subcommandParser.parse(args: args.slice(1...).orDie())
+    if let parse = subcommandParsers[subcommand] {
+        return parse(args.slice(1...).orDie())
     } else {
         return .failure("Unrecognized subcommand '\(subcommand)'", EXIT_CODE_TWO)
     }
@@ -23,10 +23,12 @@ public protocol CmdArgs:
 }
 
 public struct CmdArgsCommonState: Withable, Equatable, Sendable {
-    let rawArgsForStrRepr: EquatableNoop<StrArrSlice>
+    var rawArgsForStrRepr: EquatableNoop<StrArrSlice> = .init([])
     var windowId: OpaqueWindowId? = nil
     var workspaceName: WorkspaceName? = nil
     public var explicitStdinFlag: Bool? = nil
+
+    public init() {}
 
     public init(_ raw: StrArrSlice) { rawArgsForStrRepr = .init(raw) }
 }

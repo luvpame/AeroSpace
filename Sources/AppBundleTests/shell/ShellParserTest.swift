@@ -140,8 +140,7 @@ extension Shell {
     static func pipe(_ a: Self, _ b: Self) -> Self { .pipe([a, b]) }
     static func seq(_ a: Self, _ b: Self) -> Self { .seq([a, b]) }
 
-    static func cmd(_ a: String, _ b: String) -> Self where T == [String] { .cmd([a, b]) }
-    static func cmd(_ a: String) -> Self where T == [String] { .cmd([a]) }
+    static func cmd(_ a: String, _ rest: String...) -> Self where T == [String] { .cmd([a] + rest) }
 }
 
 extension Shell: ExpressibleByUnicodeScalarLiteral where T == [String] {}

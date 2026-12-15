@@ -186,25 +186,26 @@ enum Ax {
         var setter: @Sendable (T) -> CFTypeRef?
     }
 
+    private static func writableString(_ key: String) -> WritableAttrImpl<String> {
+        .init(key: key, getter: { $0 as? String }, setter: { $0 as CFTypeRef })
+    }
+    private static func readableBool(_ key: String) -> ReadableAttrImpl<Bool> {
+        .init(key: key, getter: { $0 as? Bool })
+    }
+    private static func writableBool(_ key: String) -> WritableAttrImpl<Bool> {
+        .init(key: key, getter: { $0 as? Bool }, setter: { $0 as CFTypeRef })
+    }
+    private static func readableAxUiElement(_ key: String) -> ReadableAttrImpl<any AxUiElementMock> {
+        .init(key: key, getter: castToAxUiElementMock)
+    }
+
     static let parentWindowRecursive = ReadableAttrImpl<AXUIElement>(
         key: kAXWindowAttribute,
         getter: { ($0 as! AXUIElement) },
     )
-    static let titleAttr = WritableAttrImpl<String>(
-        key: kAXTitleAttribute,
-        getter: { $0 as? String },
-        setter: { $0 as CFTypeRef },
-    )
-    static let roleAttr = WritableAttrImpl<String>(
-        key: kAXRoleAttribute,
-        getter: { $0 as? String },
-        setter: { $0 as CFTypeRef },
-    )
-    static let subroleAttr = WritableAttrImpl<String>(
-        key: kAXSubroleAttribute,
-        getter: { $0 as? String },
-        setter: { $0 as CFTypeRef },
-    )
+    static let titleAttr = writableString(kAXTitleAttribute)
+    static let roleAttr = writableString(kAXRoleAttribute)
+    static let subroleAttr = writableString(kAXSubroleAttribute)
     static let identifierAttr = ReadableAttrImpl<String>(
         key: kAXIdentifierAttribute,
         getter: { $0 as? String },
@@ -213,38 +214,16 @@ enum Ax {
     //     key: kAXModalAttribute,
     //     getter: { $0 as? Bool },
     // )
-    static let enabledAttr = ReadableAttrImpl<Bool>(
-        key: kAXEnabledAttribute,
-        getter: { $0 as? Bool },
-    )
-    static let enhancedUserInterfaceAttr = WritableAttrImpl<Bool>(
-        key: "AXEnhancedUserInterface",
-        getter: { $0 as? Bool },
-        setter: { $0 as CFTypeRef },
-    )
-    static let minimizedAttr = WritableAttrImpl<Bool>(
-        key: kAXMinimizedAttribute,
-        getter: { $0 as? Bool },
-        setter: { $0 as CFTypeRef },
-    )
+    static let enabledAttr = readableBool(kAXEnabledAttribute)
+    static let enhancedUserInterfaceAttr = writableBool("AXEnhancedUserInterface")
+    static let minimizedAttr = writableBool(kAXMinimizedAttribute)
     //static let minimizedAttr = ReadableAttrImpl<Bool>(
     //    key: kAXMinimizedAttribute,
     //    getter: { $0 as? Bool }
     //)
-    static let isFullscreenAttr = WritableAttrImpl<Bool>(
-        key: "AXFullScreen",
-        getter: { $0 as? Bool },
-        setter: { $0 as CFTypeRef },
-    )
-    static let isFocused = ReadableAttrImpl<Bool>(
-        key: kAXFocusedAttribute,
-        getter: { $0 as? Bool },
-    )
-    static let isMainAttr = WritableAttrImpl<Bool>(
-        key: kAXMainAttribute,
-        getter: { $0 as? Bool },
-        setter: { $0 as CFTypeRef },
-    )
+    static let isFullscreenAttr = writableBool("AXFullScreen")
+    static let isFocused = readableBool(kAXFocusedAttribute)
+    static let isMainAttr = writableBool(kAXMainAttribute)
     static let sizeAttr = WritableAttrImpl<CGSize>(
         key: kAXSizeAttribute,
         getter: {
@@ -283,24 +262,12 @@ enum Ax {
     //    key: kAXMainWindowAttribute,
     //    getter: tryGetWindow
     //)
-    static let closeButtonAttr = ReadableAttrImpl<any AxUiElementMock>(
-        key: kAXCloseButtonAttribute,
-        getter: castToAxUiElementMock,
-    )
+    static let closeButtonAttr = readableAxUiElement(kAXCloseButtonAttribute)
     // Note! fullscreen is not the same as "zoom" (green plus)
-    static let fullscreenButtonAttr = ReadableAttrImpl<any AxUiElementMock>(
-        key: kAXFullScreenButtonAttribute,
-        getter: castToAxUiElementMock,
-    )
+    static let fullscreenButtonAttr = readableAxUiElement(kAXFullScreenButtonAttribute)
     // green plus
-    static let zoomButtonAttr = ReadableAttrImpl<any AxUiElementMock>(
-        key: kAXZoomButtonAttribute,
-        getter: castToAxUiElementMock,
-    )
-    static let minimizeButtonAttr = ReadableAttrImpl<any AxUiElementMock>(
-        key: kAXMinimizeButtonAttribute,
-        getter: castToAxUiElementMock,
-    )
+    static let zoomButtonAttr = readableAxUiElement(kAXZoomButtonAttribute)
+    static let minimizeButtonAttr = readableAxUiElement(kAXMinimizeButtonAttribute)
     //static let growAreaAttr = ReadableAttrImpl<AXUIElement>(
     //    key: kAXGrowAreaAttribute,
     //    getter: { ($0 as! AXUIElement) }

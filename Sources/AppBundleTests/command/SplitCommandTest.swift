@@ -8,13 +8,9 @@ struct SplitCommandTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testSplit() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        let root = makeFocusedRootWindows([1, 2], focus: 1)
 
-        await parseCommand("split vertical").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([
+        await assertLayoutAfter("split vertical", node: root, expected: .h_tiles([
             .v_tiles([
                 .window(1),
             ]),
@@ -28,18 +24,13 @@ struct SplitCommandTest {
             TestWindow.new(id: 2, parent: $0).lifeStatus = .dead
         }
 
-        await parseCommand("split vertical").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .v_tiles([.window(1), .window(2)]))
+        await assertLayoutAfter("split vertical", node: root, expected: .v_tiles([.window(1), .window(2)]))
     }
 
     @Test func testSplitOppositeOrientation() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        let root = makeFocusedRootWindows([1, 2], focus: 1)
 
-        await parseCommand("split opposite").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([
+        await assertLayoutAfter("split opposite", node: root, expected: .h_tiles([
             .v_tiles([
                 .window(1),
             ]),
@@ -55,8 +46,7 @@ struct SplitCommandTest {
             TestWindow.new(id: 2, parent: $0)
         }
 
-        await parseCommand("split horizontal").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([
+        await assertLayoutAfter("split horizontal", node: root, expected: .h_tiles([
             .h_tiles([
                 .window(1),
             ]),
@@ -72,8 +62,7 @@ struct SplitCommandTest {
             TestWindow.new(id: 2, parent: $0)
         }
 
-        await parseCommand("split opposite").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([
+        await assertLayoutAfter("split opposite", node: root, expected: .h_tiles([
             .h_tiles([
                 .window(1),
             ]),

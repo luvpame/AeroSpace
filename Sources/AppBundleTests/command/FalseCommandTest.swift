@@ -8,7 +8,7 @@ struct FalseCommandTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testParse() {
-        testParseSingleCommandSucc("false", FalseCmdArgs(rawArgs: []))
+        testParseSingleCommandSucc("false", FalseCmdArgs())
         testParseCommandFail("false foo", msg: "ERROR: Unknown argument 'foo'", exitCode: 2)
 
         testParseCommandHelp("false -h")

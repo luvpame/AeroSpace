@@ -54,13 +54,6 @@ extension Result {
         }
     }
 
-    public var failureOrNil: Failure? {
-        return switch self {
-            case .success: nil
-            case .failure(let f): f
-        }
-    }
-
     public var isSuccess: Bool {
         switch self {
             case .success: true

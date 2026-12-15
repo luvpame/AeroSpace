@@ -39,10 +39,7 @@ struct MoveCommandTest {
     }
 
     @Test func testFailIfFullscreenAllowsRegularWindows() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        let root = makeFocusedRootWindows([1, 2], focus: 1)
 
         let result = await parseCommand("move --fail-if-fullscreen --fail-if-macos-native-fullscreen right").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -50,13 +47,9 @@ struct MoveCommandTest {
     }
 
     @Test func testMove_swapWindows() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        let root = makeFocusedRootWindows([1, 2], focus: 1)
 
-        await parseCommand("move right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([.window(2), .window(1)]))
+        await assertLayoutAfter("move right", node: root, expected: .h_tiles([.window(2), .window(1)]))
     }
 
     @Test func testMove_swapWindows_skipsTombstones() async {
@@ -66,11 +59,9 @@ struct MoveCommandTest {
             TestWindow.new(id: 3, parent: $0)
         }
 
-        await parseCommand("move right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([.window(2), .window(3), .window(1)]))
+        await assertLayoutAfter("move right", node: root, expected: .h_tiles([.window(2), .window(3), .window(1)]))
 
-        await parseCommand("move left").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([.window(2), .window(1), .window(3)]))
+        await assertLayoutAfter("move left", node: root, expected: .h_tiles([.window(2), .window(1), .window(3)]))
     }
 
     @Test func testMoveInto_skipsTombstones() async {
@@ -136,11 +127,9 @@ struct MoveCommandTest {
             }
         }
 
-        await parseCommand("move right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([.h_tiles([.window(2), .window(3)]), .window(1)]))
+        await assertLayoutAfter("move right", node: root, expected: .h_tiles([.h_tiles([.window(2), .window(3)]), .window(1)]))
 
-        await parseCommand("move left").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([.window(1), .h_tiles([.window(2), .window(3)])]))
+        await assertLayoutAfter("move left", node: root, expected: .h_tiles([.window(1), .h_tiles([.window(2), .window(3)])]))
     }
 
     @Test func testMoveOut_skipsMustBeFlattenedContainers() async {
@@ -177,8 +166,7 @@ struct MoveCommandTest {
             TestWindow.new(id: 3, parent: $0).lifeStatus = .dead
         }
 
-        await parseCommand("move right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([.v_tiles([.window(2)]), .window(1), .window(3)]))
+        await assertLayoutAfter("move right", node: root, expected: .h_tiles([.v_tiles([.window(2)]), .window(1), .window(3)]))
     }
 
     @Test func testMoveInto_findTopMostContainerWithRightOrientation() async {
@@ -271,11 +259,7 @@ struct MoveCommandTest {
 
     @Test func testCreateImplicitContainer() async {
         let workspace = Workspace.get(byName: name)
-        workspace.rootTilingContainer.apply {
-            TestWindow.new(id: 1, parent: $0)
-            assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 3, parent: $0)
-        }
+        makeFocusedWindows(in: workspace.rootTilingContainer, [1, 2, 3], focus: 2)
 
         let result = await parseCommand("move up").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(
@@ -292,11 +276,7 @@ struct MoveCommandTest {
 
     @Test func testStop_onRootNode() async {
         let workspace = Workspace.get(byName: name)
-        workspace.rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-            TestWindow.new(id: 3, parent: $0)
-        }
+        makeFocusedWindows(in: workspace.rootTilingContainer, [1, 2, 3], focus: 1)
 
         let result = await parseCommand("move --boundaries-action stop left").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(
@@ -310,11 +290,7 @@ struct MoveCommandTest {
 
     @Test func testStop_onRootNode_withOppositeOrientation() async {
         let workspace = Workspace.get(byName: name)
-        workspace.rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-            TestWindow.new(id: 3, parent: $0)
-        }
+        makeFocusedWindows(in: workspace.rootTilingContainer, [1, 2, 3], focus: 1)
 
         let result = await parseCommand("move --boundaries-action stop up").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(
@@ -328,11 +304,7 @@ struct MoveCommandTest {
 
     @Test func testStop_onRootNode_whenNoBoundary() async {
         let workspace = Workspace.get(byName: name)
-        workspace.rootTilingContainer.apply {
-            TestWindow.new(id: 1, parent: $0)
-            assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 3, parent: $0)
-        }
+        makeFocusedWindows(in: workspace.rootTilingContainer, [1, 2, 3], focus: 2)
 
         let result = await parseCommand("move --boundaries-action stop left").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(
@@ -366,11 +338,7 @@ struct MoveCommandTest {
 
     @Test func testFail() async {
         let workspace = Workspace.get(byName: name)
-        workspace.rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-            TestWindow.new(id: 3, parent: $0)
-        }
+        makeFocusedWindows(in: workspace.rootTilingContainer, [1, 2, 3], focus: 1)
 
         let result = await parseCommand("move --boundaries-action fail left").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(

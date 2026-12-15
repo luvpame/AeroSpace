@@ -1,6 +1,6 @@
 public struct EvalCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    public init() {}
     public static let parser: CmdParser<Self> = .init(
         kind: .eval,
         help: eval_help_generated,

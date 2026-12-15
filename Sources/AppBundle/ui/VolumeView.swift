@@ -5,7 +5,7 @@ import SwiftUI
 public final class VolumePanel: NSPanelHud {
     @MainActor public static var shared: VolumePanel = VolumePanel()
     private var timer: Timer?
-    private var panelFrame = NSRect(x: 0, y: 0, width: 50, height: 206)
+    private let panelSize = CGSize(width: 50, height: 206)
 
     override private init() {
         super.init()
@@ -15,10 +15,9 @@ public final class VolumePanel: NSPanelHud {
         timer?.invalidate()
         self.contentView?.subviews.removeAll()
         let hostingView = NSHostingView(rootView: VolumeView(volume: volume))
-        hostingView.frame = NSRect(x: 0, y: 0, width: panelFrame.width, height: panelFrame.height)
+        hostingView.frame = NSRect(origin: .zero, size: panelSize)
         self.contentView?.addSubview(hostingView)
-        panelFrame.origin.x = mainMonitorInfo.width - panelFrame.size.width - 20
-        panelFrame.origin.y = (mainMonitorInfo.height - panelFrame.size.height) / 2
+        let panelFrame = NSRect(x: mainMonitorInfo.width - panelSize.width - 20, y: (mainMonitorInfo.height - panelSize.height) / 2, width: panelSize.width, height: panelSize.height)
         self.setFrame(panelFrame, display: true)
         self.orderFrontRegardless()
         startTimer()
@@ -34,7 +33,7 @@ public final class VolumePanel: NSPanelHud {
 }
 
 struct VolumeView: View {
-    @State var volume: Float? = nil
+    @State var volume: Float
 
     @Environment(\.colorScheme) var colorScheme: ColorScheme
     private var barColor: Color {
@@ -44,7 +43,6 @@ struct VolumeView: View {
         colorScheme == .dark ? Color.black : Color.white
     }
     private var speakerImage: String {
-        guard let volume else { return "speaker.fill" }
         switch volume {
             case 0.00 ..< 0.01: return "speaker.slash.fill"
             case 0.01 ..< 0.25: return "speaker.fill"
@@ -57,21 +55,19 @@ struct VolumeView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            if let volume {
-                Rectangle()
-                    .fill(Color.gray.opacity(0.8))
-                Rectangle()
-                    .fill(barColor)
-                    .frame(height: CGFloat(volume) * bar.height)
-                VStack {
-                    Text("\(Int(volume * 100))%")
-                        .font(.system(size: 12, weight: .bold))
-                    Image(systemName: speakerImage)
-                        .frame(width: 30, height: 30, alignment: .center)
-                        .padding(.bottom, 10)
-                }
-                .foregroundStyle(fontColor)
+            Rectangle()
+                .fill(Color.gray.opacity(0.8))
+            Rectangle()
+                .fill(barColor)
+                .frame(height: CGFloat(volume) * bar.height)
+            VStack {
+                Text("\(Int(volume * 100))%")
+                    .font(.system(size: 12, weight: .bold))
+                Image(systemName: speakerImage)
+                    .frame(width: 30, height: 30, alignment: .center)
+                    .padding(.bottom, 10)
             }
+            .foregroundStyle(fontColor)
         }
         .frame(width: bar.width, height: bar.height)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

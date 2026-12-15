@@ -20,16 +20,13 @@ func handleSubscribeAndWaitTillError(_ connection: NWConnection, _ args: Subscri
             let event: ServerEvent
             switch eventType {
                 case .focusChanged:
-                    event = .focusChanged(windowId: f.windowOrNil?.windowId, workspace: f.workspace.name)
+                    event = f.focusChangedEvent
                 case .workspaceChanged:
                     event = .workspaceChanged(workspace: f.workspace.name, prevWorkspace: f.workspace.name)
                 case .modeChanged:
                     event = .modeChanged(mode: activeMode)
                 case .focusedMonitorChanged:
-                    event = .focusedMonitorChanged(
-                        workspace: f.workspace.name,
-                        monitorId_oneBased: f.workspace.workspaceMonitorInfo.monitorId_oneBased ?? 0,
-                    )
+                    event = f.focusedMonitorChangedEvent
                 case .windowDetected, .bindingTriggered: continue
             }
             if await connection.writeAtomic(event, jsonEncoder).error != nil {

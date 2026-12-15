@@ -28,7 +28,6 @@ enum DebugWindowsState {
 
 struct DebugWindowsCommand: Command {
     let args: DebugWindowsCmdArgs
-    /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
         if let windowId = args.windowId {

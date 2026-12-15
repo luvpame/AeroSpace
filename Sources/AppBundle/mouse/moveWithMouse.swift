@@ -1,30 +1,10 @@
 import AppKit
 import Common
 
-@MainActor
-private var moveWithMouseTask: Task<(), any Error>? = nil
+private let moveWithMouseTask = MouseManipulationTask()
 
 func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableRawPointer?) {
-    let nativeWindowId = ax.containingNativeWindowId().valueOrNil
-    let notif = notif as String
-    let pid = axTaskLocalAppThreadToken.orDie().pid
-    Task.startUnstructured { @MainActor in
-        guard let token: RunSessionGuard = .isServerEnabled else { return }
-        guard let nativeWindowId,
-              let window = Window.get(byNativeId: nativeWindowId, pid: pid),
-              try await isManipulatedWithMouse(window)
-        else {
-            scheduleCancellableCompleteRefreshSession(.ax(notif))
-            return
-        }
-        moveWithMouseTask?.cancel()
-        moveWithMouseTask = Task.startUnstructured {
-            try checkCancellation(.cancellable)
-            try await runLightSession(.ax(notif), token) {
-                try await moveWithMouse(window)
-            }
-        }
-    }
+    mouseManipulationObs(ax: ax, notif: notif, task: moveWithMouseTask, operation: moveWithMouse)
 }
 
 @MainActor
@@ -32,7 +12,11 @@ private func moveWithMouse(_ window: Window) async throws { // todo cover with t
     resetClosedWindowsCache()
     switch window.windowParentCases {
         case .floatingWindowsContainer:
-            try await moveFloatingWindow(window)
+            guard let targetWorkspace = try await window.getCenter(.cancellable)?.monitorApproximation.visibleWorkspace else { return }
+            guard let parent = window.parent else { return }
+            if targetWorkspace != parent {
+                window.bindAsFloatingWindow(to: targetWorkspace)
+            }
         case .macosFullscreenWindowsContainer, .macosMinimizedWindowsContainer, .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
             return // Unconventional windows can't be moved with mouse
         case .tilingContainer:
@@ -41,14 +25,6 @@ private func moveWithMouse(_ window: Window) async throws { // todo cover with t
     }
 }
 
-@MainActor
-private func moveFloatingWindow(_ window: Window) async throws {
-    guard let targetWorkspace = try await window.getCenter(.cancellable)?.monitorApproximation.visibleWorkspace else { return }
-    guard let parent = window.parent else { return }
-    if targetWorkspace != parent {
-        window.bindAsFloatingWindow(to: targetWorkspace)
-    }
-}
 
 @MainActor
 private func moveTilingWindow(_ window: Window) {

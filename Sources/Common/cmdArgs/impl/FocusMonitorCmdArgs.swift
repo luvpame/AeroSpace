@@ -1,6 +1,5 @@
 public struct FocusMonitorCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    fileprivate init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .focusMonitor,
         help: focus_monitor_help_generated,
@@ -18,7 +17,7 @@ public struct FocusMonitorCmdArgs: CmdArgs {
 }
 
 func parseFocusMonitorCmdArgs(_ args: StrArrSlice) -> ParsedCmd<FocusMonitorCmdArgs> {
-    parseSpecificCmdArgs(FocusMonitorCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(FocusMonitorCmdArgs(), args)
         .filter("--wrap-around is incompatible with <monitor-pattern> argument") { !$0.wrapAround || !$0.target.val.isPatterns }
 }
 

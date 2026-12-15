@@ -1,5 +1,5 @@
 public struct ExecAndForgetCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .execAndForget,
         help: exec_and_forget_help_generated,

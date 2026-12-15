@@ -1,6 +1,6 @@
 public struct TriggerBindingCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    public init() {}
     public static let parser: CmdParser<Self> = .init(
         kind: .triggerBinding,
         help: trigger_binding_help_generated,
@@ -23,6 +23,6 @@ extension TriggerBindingCmdArgs {
 }
 
 func parseTriggerBindingCmdArgs(_ args: StrArrSlice) -> ParsedCmd<TriggerBindingCmdArgs> {
-    parseSpecificCmdArgs(TriggerBindingCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(TriggerBindingCmdArgs(), args)
         .filter("--mode flag is mandatory") { $0._mode != nil }
 }

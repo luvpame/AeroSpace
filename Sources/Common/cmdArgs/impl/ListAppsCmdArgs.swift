@@ -1,6 +1,5 @@
 public struct ListAppsCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .listApps,
         help: list_apps_help_generated,
@@ -28,17 +27,13 @@ public struct ListAppsCmdArgs: CmdArgs {
 extension ListAppsCmdArgs {
     public var format: [InterToken<InterVar>] {
         _format.isEmpty
-            ? [
-                .interVar(.formatVar(.app(.appPid))), .interVar(.plainInterVar(.rightPadding)), .literal(" | "),
-                .interVar(.formatVar(.app(.appBundleId))), .interVar(.plainInterVar(.rightPadding)), .literal(" | "),
-                .interVar(.formatVar(.app(.appName))),
-            ]
+            ? paddedColumn(.app(.appPid)) + paddedColumn(.app(.appBundleId)) + [.interVar(.formatVar(.app(.appName)))]
             : _format
     }
 }
 
 func parseListAppsCmdArgs(_ args: StrArrSlice) -> ParsedCmd<ListAppsCmdArgs> {
-    parseSpecificCmdArgs(ListAppsCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(ListAppsCmdArgs(), args)
         .flatMap { if $0.json, let msg = getErrorIfFormatIsIncompatibleWithJson($0._format) { .failure(msg) } else { .cmd($0) } }
 }
 

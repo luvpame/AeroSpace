@@ -164,6 +164,8 @@ let keyNotationToKeyCode: [String: Key] = [
     "right": .rightArrow,
 ]
 
+private let keyCodeToKeyNotation: [Key: String] = Dictionary(uniqueKeysWithValues: keyNotationToKeyCode.map { ($0.value, $0.key) })
+
 private let dvorakMap: [String: Key] = keyNotationToKeyCode + [
     leftSquareBracket: .minus,
     rightSquareBracket: .equal,
@@ -265,112 +267,8 @@ extension NSEvent.ModifierFlags {
 
 extension Key {
     func toString() -> String {
-        switch self {
-            case .a: "a"
-            case .b: "b"
-            case .c: "c"
-            case .d: "d"
-            case .e: "e"
-            case .f: "f"
-            case .g: "g"
-            case .h: "h"
-            case .i: "i"
-            case .j: "j"
-            case .k: "k"
-            case .l: "l"
-            case .m: "m"
-            case .n: "n"
-            case .o: "o"
-            case .p: "p"
-            case .q: "q"
-            case .r: "r"
-            case .s: "s"
-            case .t: "t"
-            case .u: "u"
-            case .v: "v"
-            case .w: "w"
-            case .x: "x"
-            case .y: "y"
-            case .z: "z"
-
-            case .zero: "0"
-            case .one: "1"
-            case .two: "2"
-            case .three: "3"
-            case .four: "4"
-            case .five: "5"
-            case .six: "6"
-            case .seven: "7"
-            case .eight: "8"
-            case .nine: "9"
-
-            case .period: "period"
-            case .quote: "quote"
-            case .leftBracket: "leftSquareBracket"
-            case .rightBracket: "rightSquareBracket"
-            case .semicolon: "semicolon"
-            case .slash: "slash"
-            case .backslash: "backslash"
-            case .comma: "comma"
-            case .equal: "equal"
-            case .grave: "backtick"
-            case .minus: "minus"
-            case .space: "space"
-            case .tab: "tab"
-            case .return: "enter"
-            case .pageUp: "pageUp"
-            case .pageDown: "pageDown"
-            case .home: "home"
-            case .end: "end"
-            case .leftArrow: "left"
-            case .downArrow: "down"
-            case .upArrow: "up"
-            case .rightArrow: "right"
-            case .escape: "esc"
-            case .delete: "backspace"
-            case .section: "sectionSign"
-
-            case .f1: "f1"
-            case .f2: "f2"
-            case .f3: "f3"
-            case .f4: "f4"
-            case .f5: "f5"
-            case .f6: "f6"
-            case .f7: "f7"
-            case .f8: "f8"
-            case .f9: "f9"
-            case .f10: "f10"
-            case .f11: "f11"
-            case .f12: "f12"
-            case .f13: "f13"
-            case .f14: "f14"
-            case .f15: "f15"
-            case .f16: "f16"
-            case .f17: "f17"
-            case .f18: "f18"
-            case .f19: "f19"
-            case .f20: "f20"
-
-            case .keypad0: "keypad0"
-            case .keypad1: "keypad1"
-            case .keypad2: "keypad2"
-            case .keypad3: "keypad3"
-            case .keypad4: "keypad4"
-            case .keypad5: "keypad5"
-            case .keypad6: "keypad6"
-            case .keypad7: "keypad7"
-            case .keypad8: "keypad8"
-            case .keypad9: "keypad9"
-            case .keypadClear: "keypadClear"
-            case .keypadDecimal: "keypadDecimalMark"
-            case .keypadDivide: "keypadDivide"
-            case .keypadEnter: "keypadEnter"
-            case .keypadEquals: "keypadEqual"
-            case .keypadMinus: "keypadMinus"
-            case .keypadMultiply: "keypadMultiply"
-            case .keypadPlus: "keypadPlus"
-
-            // wtf
+        if let notation = keyCodeToKeyNotation[self] { return notation }
+        return switch self {
             case .command: "cmd"
             case .rightCommand: "rCmd"
             case .option: "alt"
@@ -381,14 +279,15 @@ extension Key {
             case .rightShift: "rShift"
             case .function: "function"
             case .capsLock: "capsLock"
-            case .forwardDelete: "forwardDelete"
             case .help: "help"
             case .volumeUp: "volumeUp"
             case .volumeDown: "volumeDown"
             case .mute: "mute"
+            default: die("keyCodeToKeyNotation must cover every non-modifier key")
         }
     }
 }
+
 
 // doesn't work :(
 //extension NSEvent.ModifierFlags {

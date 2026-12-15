@@ -56,13 +56,7 @@ struct MoveCommand: Command {
 ) -> BinaryExitCode {
     switch args.boundaries {
         case .workspace:
-            switch args.boundariesAction {
-                case .stop: return .succ
-                case .fail: return .fail
-                case .createImplicitContainer:
-                    createImplicitContainerAndMoveWindow(window, workspace, direction)
-                    return .succ
-            }
+            return applyBoundariesAction(args.boundariesAction, window, workspace, direction)
         case .allMonitorsOuterFrame:
             guard let (monitors, index) = window.nodeMonitorInfo?.findRelativeMonitor(inDirection: direction) else {
                 return .fail(io.err("Should never happen. Can't find the current monitor"))
@@ -86,7 +80,16 @@ struct MoveCommand: Command {
     _ args: MoveCmdArgs,
     _ direction: CardinalDirection,
 ) -> BinaryExitCode {
-    switch args.boundariesAction {
+    applyBoundariesAction(args.boundariesAction, window, workspace, direction)
+}
+
+@MainActor private func applyBoundariesAction(
+    _ action: MoveCmdArgs.WhenBoundariesCrossed,
+    _ window: Window,
+    _ workspace: Workspace,
+    _ direction: CardinalDirection,
+) -> BinaryExitCode {
+    switch action {
         case .stop: return .succ
         case .fail: return .fail
         case .createImplicitContainer:

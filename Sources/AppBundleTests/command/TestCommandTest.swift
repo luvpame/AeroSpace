@@ -10,14 +10,14 @@ struct TestCommandTest {
     @Test func testParse() {
         testParseSingleCommandSucc(
             "test %{app-bundle-id} = foo",
-            TestCmdArgs(rawArgs: [])
+            TestCmdArgs()
                 .with(\.lhs, .initialized(.app(.appBundleId)))
                 .with(\.infixOperator, .initialized(.equals))
                 .with(\.rhs, .initialized("foo")),
         )
         testParseSingleCommandSucc(
             "test-not %{app-bundle-id} ~= foo",
-            TestNotCmdArgs(rawArgs: [])
+            TestNotCmdArgs()
                 .with(\.testArgs.lhs, .initialized(.app(.appBundleId)))
                 .with(\.testArgs.infixOperator, .initialized(.matchesRegex))
                 .with(\.testArgs.rhs, .initialized("foo")),
@@ -34,9 +34,7 @@ struct TestCommandTest {
     }
 
     @Test func testExec() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-        }
+        makeFocusedRootWindows([1], focus: 1)
 
         assertEquals(
             await parseCommand("test %{window-id} = 1").cmdOrDie.run(.defaultEnv, .emptyStdin),
@@ -80,9 +78,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecBoolEquals() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-        }
+        makeFocusedRootWindows([1], focus: 1)
 
         assertEquals(
             await parseCommand("test %{workspace-is-focused} = true").cmdOrDie.run(.defaultEnv, .emptyStdin),
@@ -96,9 +92,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecIntEqualsRhsNotInt() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-        }
+        makeFocusedRootWindows([1], focus: 1)
 
         assertEquals(
             await parseCommand("test %{window-id} = abc").cmdOrDie.run(.defaultEnv, .emptyStdin),
@@ -107,9 +101,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecIntMatchesRegexIncompatible() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-        }
+        makeFocusedRootWindows([1], focus: 1)
 
         assertEquals(
             await parseCommand("test %{window-id} ~= 1").cmdOrDie.run(.defaultEnv, .emptyStdin),
@@ -118,9 +110,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecStringEquals() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-        }
+        makeFocusedRootWindows([1], focus: 1)
 
         assertEquals(
             await parseCommand("test %{app-bundle-id} = bobko.AeroSpace.test-app").cmdOrDie.run(.defaultEnv, .emptyStdin),
@@ -134,9 +124,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecStringMatchesRegex() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-        }
+        makeFocusedRootWindows([1], focus: 1)
 
         assertEquals(
             await parseCommand("test %{app-bundle-id} ~= AERO").cmdOrDie.run(.defaultEnv, .emptyStdin),
@@ -150,13 +138,9 @@ struct TestCommandTest {
     }
 
     @Test func testExecStringMatchesRegexInvalidPattern() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-        }
+        makeFocusedRootWindows([1], focus: 1)
 
-        let result = await parseCommand("test %{app-bundle-id} ~= [").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stdout, [])
+        let result = await assertCommand("test %{app-bundle-id} ~= [", exitCode: 2, stdout: [])
         assertTrue(result.stderr.first?.contains("Can\'t parse \'[\' regex") ?? false)
     }
 
@@ -171,9 +155,7 @@ struct TestCommandTest {
     }
 
     @Test func testNotExec() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-        }
+        makeFocusedRootWindows([1], focus: 1)
 
         // test inner=true → test-not=false
         assertEquals(

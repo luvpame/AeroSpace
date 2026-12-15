@@ -24,6 +24,14 @@ struct LiveFocus: AeroAny, Equatable {
             monitorId_oneBased: workspace.workspaceMonitorInfo.monitorId_oneBased ?? 0,
         )
     }
+
+    var focusChangedEvent: ServerEvent {
+        .focusChanged(windowId: windowOrNil?.windowId, workspace: workspace.name)
+    }
+
+    @MainActor var focusedMonitorChangedEvent: ServerEvent {
+        .focusedMonitorChanged(workspace: workspace.name, monitorId_oneBased: workspace.workspaceMonitorInfo.monitorId_oneBased ?? 0)
+    }
 }
 
 /// "old", "captured", "frozen in time" Focus
@@ -153,18 +161,12 @@ extension Workspace {
 }
 
 @MainActor func onFocusedMonitorChanged(_ env: CmdEnv, _ io: CmdIo, _ focus: LiveFocus) async -> Int32ExitCode {
-    broadcastEvent(.focusedMonitorChanged(
-        workspace: focus.workspace.name,
-        monitorId_oneBased: focus.workspace.workspaceMonitorInfo.monitorId_oneBased ?? 0,
-    ))
+    broadcastEvent(focus.focusedMonitorChangedEvent)
     return await config.onFocusedMonitorChanged.run(env.withFocus(focus), io)
 }
 
 @MainActor func onFocusChanged(_ env: CmdEnv, _ io: CmdIo, _ focus: LiveFocus) async -> Int32ExitCode {
-    broadcastEvent(.focusChanged(
-        windowId: focus.windowOrNil?.windowId,
-        workspace: focus.workspace.name,
-    ))
+    broadcastEvent(focus.focusChangedEvent)
     return await config.onFocusChanged.run(env.withFocus(focus), io)
 }
 

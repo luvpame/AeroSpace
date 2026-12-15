@@ -13,6 +13,10 @@ protocol Command: AeroAny, Equatable, Sendable {
 }
 
 extension Command {
+    var shouldResetClosedWindowsCache: Bool { false }
+}
+
+extension Command {
     static func == (lhs: Self, rhs: Self) -> Bool {
         return lhs.args.equals(rhs.args)
     }

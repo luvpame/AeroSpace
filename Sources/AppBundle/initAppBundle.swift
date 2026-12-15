@@ -17,7 +17,14 @@ import Foundation
             interceptTermination(SIGKILL)
         }
 
-        await bootstrapConfig_nonCancellable()
+        let defaultConfigResult = await reloadConfig_nonCancellable(forceConfigUrl: defaultConfigUrl)
+        let defaultConfigError = """
+            Can't load default config. Your installation is probably corrupted.
+            Please don't modify \(defaultConfigUrl.description.singleQuoted)
+
+            \(defaultConfigResult.stdout)
+            """
+        check(defaultConfigResult.isOk, defaultConfigError)
         _ = await reloadConfig_nonCancellable()
         unsafe _experimentalNativeTabs = config.experimentalNativeTabs
 
@@ -37,32 +44,16 @@ import Foundation
             layoutWorkspaces: false,
         )
         try await runLightSession(.startup, .forceRun) {
-            smartLayoutAtStartup()
+            let root = globalFocus.workspace.rootTilingContainer
+            switch root.children.count <= 3 {
+                case true: root.layout = .tiles
+                case false: root.layout = .accordion
+            }
             _ = await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)
         }
     }
 }
 
-@MainActor private func bootstrapConfig_nonCancellable() async {
-    let result = await reloadConfig_nonCancellable(forceConfigUrl: defaultConfigUrl)
-    let msg = """
-        Can't load default config. Your installation is probably corrupted.
-        Please don't modify \(defaultConfigUrl.description.singleQuoted)
-
-        \(result.stdout)
-        """
-    check(result.isOk, msg)
-}
-
-@MainActor
-private func smartLayoutAtStartup() {
-    let workspace = globalFocus.workspace
-    let root = workspace.rootTilingContainer
-    switch root.children.count <= 3 {
-        case true: root.layout = .tiles
-        case false: root.layout = .accordion
-    }
-}
 
 var isStartup: Bool { refreshSessionEvent?.isStartup == true }
 

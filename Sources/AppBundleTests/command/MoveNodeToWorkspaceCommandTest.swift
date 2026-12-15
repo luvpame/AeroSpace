@@ -52,8 +52,7 @@ struct MoveNodeToWorkspaceCommandTest {
             _ = TestWindow.new(id: 2, parent: $0).focusWindow()
         }
 
-        await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+        await assertFocusedWindowAfter("move-node-to-workspace b", expected: 1)
     }
 
     @Test func testPreserveFloatingLayout() async {
@@ -90,8 +89,7 @@ struct MoveNodeToWorkspaceCommandTest {
     @Test func testNoWindowIsFocused() async {
         let result = await parseCommand("move-node-to-workspace b").cmdOrDie
             .run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stderr, [noWindowIsFocused])
+        assertCmdResult(result, exitCode: 2, stderr: [noWindowIsFocused])
     }
 
     @Test func testFailIfNoop_succWithMessage() async {
@@ -114,8 +112,7 @@ struct MoveNodeToWorkspaceCommandTest {
 
         let result = await parseCommand("move-node-to-workspace --fail-if-noop a").cmdOrDie
             .run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stderr, [])
+        assertCmdResult(result, exitCode: 2, stderr: [])
         assertEquals(Workspace.get(byName: "a").rootTilingContainer.children.count, 1)
     }
 
@@ -156,8 +153,7 @@ struct MoveNodeToWorkspaceCommandTest {
 
         let result = await parseCommand("move-node-to-workspace prev").cmdOrDie
             .run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stderr, ["Rached the beginning of the supplied workspaces list"])
+        assertCmdResult(result, exitCode: 2, stderr: ["Rached the beginning of the supplied workspaces list"])
         // Window untouched
         assertEquals((Workspace.get(byName: "a").rootTilingContainer.children.singleOrNil() as? Window)?.windowId, 1)
     }

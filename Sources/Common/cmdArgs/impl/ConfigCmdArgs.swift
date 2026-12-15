@@ -1,5 +1,5 @@
 public struct ConfigCmdArgs: CmdArgs, Equatable {
-    /*conforms*/ public var commonState: CmdArgsCommonState
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .config,
         help: config_help_generated,
@@ -37,7 +37,7 @@ extension ConfigCmdArgs {
 }
 
 func parseConfigCmdArgs(_ args: StrArrSlice) -> ParsedCmd<ConfigCmdArgs> {
-    parseSpecificCmdArgs(ConfigCmdArgs(commonState: .init(args)), args)
+    parseSpecificCmdArgs(ConfigCmdArgs(), args)
         .flatMap { raw in
             var conflicting: Set<String> = []
             if raw.keyNameToGet != nil { conflicting.insert("--get") }

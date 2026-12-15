@@ -1,6 +1,6 @@
 public struct ListMonitorsCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    public init() {}
     public static let parser: CmdParser<Self> = .init(
         kind: .listMonitors,
         help: list_monitors_help_generated,
@@ -30,15 +30,12 @@ public struct ListMonitorsCmdArgs: CmdArgs {
 extension ListMonitorsCmdArgs {
     public var format: [InterToken<InterVar>] {
         _format.isEmpty
-            ? [
-                .interVar(.formatVar(.monitor(.monitorId_oneBased))), .interVar(.plainInterVar(.rightPadding)), .literal(" | "),
-                .interVar(.formatVar(.monitor(.monitorName))),
-            ]
+            ? paddedColumn(.monitor(.monitorId_oneBased)) + [.interVar(.formatVar(.monitor(.monitorName)))]
             : _format
     }
 }
 
 func parseListMonitorsCmdArgs(_ args: StrArrSlice) -> ParsedCmd<ListMonitorsCmdArgs> {
-    parseSpecificCmdArgs(ListMonitorsCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(ListMonitorsCmdArgs(), args)
         .flatMap { if $0.json, let msg = getErrorIfFormatIsIncompatibleWithJson($0._format) { .failure(msg) } else { .cmd($0) } }
 }

@@ -26,9 +26,7 @@ struct ListWorkspacesTest {
     @Test func testRunAll() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
-        let result = await parseCommand("list-workspaces --all").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stderr, [])
+        let result = await assertCommand("list-workspaces --all", exitCode: 0, stderr: [])
         // Initial focused workspace "setUpWorkspacesForTests" is included; sort uses logical segments.
         assertEquals(result.stdout, ["a", "b", "setUpWorkspacesForTests"])
     }
@@ -44,25 +42,19 @@ struct ListWorkspacesTest {
     @Test func testRunInvisible() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
-        let result = await parseCommand("list-workspaces --monitor all --visible no").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, ["a", "b"])
+        await assertCommand("list-workspaces --monitor all --visible no", exitCode: 0, stdout: ["a", "b"])
     }
 
     @Test func testRunEmpty() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         _ = Workspace.get(byName: "b") // empty (no windows)
-        let result = await parseCommand("list-workspaces --monitor all --empty").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, ["b", "setUpWorkspacesForTests"])
+        await assertCommand("list-workspaces --monitor all --empty", exitCode: 0, stdout: ["b", "setUpWorkspacesForTests"])
     }
 
     @Test func testRunNonEmpty() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         _ = Workspace.get(byName: "b") // empty
-        let result = await parseCommand("list-workspaces --monitor all --empty no").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, ["a"])
+        await assertCommand("list-workspaces --monitor all --empty no", exitCode: 0, stdout: ["a"])
     }
 
     @Test func testRunFocusedAlias() async {
@@ -83,18 +75,13 @@ struct ListWorkspacesTest {
     }
 
     @Test func testRunInvalidMonitor() async {
-        let result = await parseCommand("list-workspaces --monitor 99").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, ["Invalid monitor ID: 99"])
+        await assertCommand("list-workspaces --monitor 99", exitCode: 2, stdout: [], stderr: ["Invalid monitor ID: 99"])
     }
 
     @Test func testRunCount() async {
         TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
         TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
-        let result = await parseCommand("list-workspaces --all --count").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, ["3"])
+        await assertCommand("list-workspaces --all --count", exitCode: 0, stdout: ["3"])
     }
 
     @Test func testRunJson() async {
@@ -104,7 +91,6 @@ struct ListWorkspacesTest {
             ["workspace": "a"],
             ["workspace": "setUpWorkspacesForTests"],
         ])
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, [expected])
+        assertCmdResult(result, exitCode: 0, stdout: [expected])
     }
 }

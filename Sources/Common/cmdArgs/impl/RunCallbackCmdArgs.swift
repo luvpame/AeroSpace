@@ -1,6 +1,6 @@
 public struct RunCallbackCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    public init() {}
     public static let parser: CmdParser<Self> = .init(
         kind: .runCallback,
         help: run_callback_help_generated,
@@ -9,7 +9,7 @@ public struct RunCallbackCmdArgs: CmdArgs {
             "--window-id": windowIdSubArgParser(),
         ],
         posArgs: [
-            newMandatoryPosArgParser(\.callback, parseCallbackKind, placeholder: "<callback>"),
+            newMandatoryPosArgParser(\.callback, parseEnumPosArg, placeholder: "<callback>"),
         ],
         conflictingFlags: [
             ["--for-every-window", "--window-id"],
@@ -27,12 +27,8 @@ public struct RunCallbackCmdArgs: CmdArgs {
     }
 }
 
-private func parseCallbackKind(i: PosArgParserInput) -> ParsedCliArgs<RunCallbackCmdArgs.CallbackKind> {
-    .init(parseEnum(i.arg, RunCallbackCmdArgs.CallbackKind.self), advanceBy: 1)
-}
-
 public func parseRunCallbackCmdArgs(_ args: StrArrSlice) -> ParsedCmd<RunCallbackCmdArgs> {
-    parseSpecificCmdArgs(RunCallbackCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(RunCallbackCmdArgs(), args)
         .filter("--for-every-window is only allowed with 'on-window-detected'") {
             $0.forEveryWindow.implies($0.callback.val == .onWindowDetected)
         }

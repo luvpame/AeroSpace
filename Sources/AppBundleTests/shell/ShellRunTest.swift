@@ -82,9 +82,7 @@ struct ShellRunTest {
     }
 
     @Test func testSeqConcatenatesStdout() async {
-        let result = await parseCommand("echo -- foo; echo -- bar; echo -- baz").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, ["foo", "bar", "baz"])
+        await assertCommand("echo -- foo; echo -- bar; echo -- baz", exitCode: 0, stdout: ["foo", "bar", "baz"])
     }
 
     @Test func testPipeForwardsStdoutAsStdin() async {
@@ -96,16 +94,11 @@ struct ShellRunTest {
     }
 
     @Test func testPipeReturnsOnlyLastStdout() async {
-        let result = await parseCommand("echo -- foo | echo -- bar").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, ["bar"])
+        await assertCommand("echo -- foo | echo -- bar", exitCode: 0, stdout: ["bar"])
     }
 
     @Test func testPipeForwardsIntermediateStderr() async {
-        let result = await parseCommand("echo --stderr -- err1 | echo -- out2").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, ["out2"])
-        assertEquals(result.stderr, ["err1"])
+        await assertCommand("echo --stderr -- err1 | echo -- out2", exitCode: 0, stdout: ["out2"], stderr: ["err1"])
     }
 
     @Test func testPipePipefailReturnsRightmostNonZero() async {
@@ -124,8 +117,7 @@ struct ShellRunTest {
 
         let result = await parseCommand("workspace --stdin next | echo -- done")
             .cmdOrDie.run(.defaultEnv, CmdStdin("a\nb\nc\n"))
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, ["done"])
+        assertCmdResult(result, exitCode: 0, stdout: ["done"])
         assertEquals(globalFocus.workspace.name, "b")
     }
 }

@@ -1,8 +1,6 @@
 public struct ListModesCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) {
-        self.commonState = .init(rawArgs)
-    }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    public init() {}
     public static let parser: CmdParser<Self> = .init(
         kind: .listModes,
         help: list_modes_help_generated,
@@ -24,5 +22,5 @@ public struct ListModesCmdArgs: CmdArgs {
 }
 
 func parseListModesCmdArgs(_ args: StrArrSlice) -> ParsedCmd<ListModesCmdArgs> {
-    parseSpecificCmdArgs(ListModesCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(ListModesCmdArgs(), args)
 }

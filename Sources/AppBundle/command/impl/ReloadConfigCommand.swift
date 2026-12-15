@@ -3,7 +3,6 @@ import Common
 
 struct ReloadConfigCommand: Command {
     let args: ReloadConfigCmdArgs
-    /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
         let result = await reloadConfig_nonCancellable(args: args)
@@ -24,7 +23,7 @@ struct ReloadConfigResult {
 }
 
 @MainActor func reloadConfig_nonCancellable(
-    args: ReloadConfigCmdArgs = ReloadConfigCmdArgs(rawArgs: []),
+    args: ReloadConfigCmdArgs = ReloadConfigCmdArgs(),
     forceConfigUrl: URL? = nil,
 ) async -> ReloadConfigResult {
     let result = readConfig(forceConfigUrl: forceConfigUrl)

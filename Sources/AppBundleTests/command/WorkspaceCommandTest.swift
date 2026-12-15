@@ -39,30 +39,21 @@ struct WorkspaceCommandTest {
     @Test func testDirect_focusDifferentWorkspace() async {
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
 
-        let result = await parseCommand("workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, [])
+        await assertCommand("workspace b", exitCode: 0, stdout: [], stderr: [])
         assertEquals(globalFocus.workspace.name, "b")
     }
 
     @Test func testDirect_alreadyFocused_succWithMessage() async {
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
 
-        let result = await parseCommand("workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, ["Workspace 'a' is already focused. Tip: use --fail-if-noop to exit with non-zero code"])
+        await assertCommand("workspace a", exitCode: 0, stdout: [], stderr: ["Workspace 'a' is already focused. Tip: use --fail-if-noop to exit with non-zero code"])
         assertEquals(globalFocus.workspace.name, "a")
     }
 
     @Test func testDirect_alreadyFocused_failIfNoop_fails() async {
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
 
-        let result = await parseCommand("workspace --fail-if-noop a").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, [])
+        await assertCommand("workspace --fail-if-noop a", exitCode: 2, stdout: [], stderr: [])
         assertEquals(globalFocus.workspace.name, "a")
     }
 

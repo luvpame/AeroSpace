@@ -1,8 +1,5 @@
 public struct SubscribeCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    fileprivate init(rawArgs: StrArrSlice) {
-        self.commonState = .init(rawArgs)
-    }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .subscribe,
         help: subscribe_help_generated,
@@ -19,7 +16,7 @@ public struct SubscribeCmdArgs: CmdArgs {
 }
 
 public func parseSubscribeCmdArgs(_ args: StrArrSlice) -> ParsedCmd<SubscribeCmdArgs> {
-    parseSpecificCmdArgs(SubscribeCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(SubscribeCmdArgs(), args)
         .filter("Either --all or at least one <event> must be specified") { raw in
             raw.allAlias || !raw.events.isEmpty
         }

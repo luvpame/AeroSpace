@@ -1,25 +1,20 @@
 public struct MoveMouseCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .moveMouse,
         help: move_mouse_help_generated,
         flags: [
             "--fail-if-noop": trueBoolFlag(\.failIfNoop),
         ],
-        posArgs: [newMandatoryPosArgParser(\.mouseTarget, parseMouseTarget, placeholder: "<mouse-position>")],
+        posArgs: [newMandatoryPosArgParser(\.mouseTarget, parseEnumPosArg, placeholder: "<mouse-position>")],
     )
 
     public var failIfNoop: Bool = false
     public var mouseTarget: Lateinit<MouseTarget> = .uninitialized
 }
 
-func parseMouseTarget(i: PosArgParserInput) -> ParsedCliArgs<MouseTarget> {
-    .init(parseEnum(i.arg, MouseTarget.self), advanceBy: 1)
-}
-
 func parseMoveMouseCmdArgs(_ args: StrArrSlice) -> ParsedCmd<MoveMouseCmdArgs> {
-    parseSpecificCmdArgs(MoveMouseCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(MoveMouseCmdArgs(), args)
         .filter("--fail-if-noop is only compatible with window-lazy-center or monitor-lazy-center") {
             $0.failIfNoop.implies($0.mouseTarget.val == .windowLazyCenter || $0.mouseTarget.val == .monitorLazyCenter)
         }

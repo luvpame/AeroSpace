@@ -7,8 +7,7 @@ import Testing
 struct ConfigTest {
     @Test func testParseI3Config() {
         let toml = try! String(contentsOf: projectRoot.appending(component: "docs/config-examples/i3-like-config-example.toml"), encoding: .utf8)
-        let result = parseConfig(toml)
-        assertEquals(result.errors, [])
+        let result = parseValidConfig(toml)
         assertEquals(result.warnings, [])
         assertEquals(result.config.execConfig, defaultConfig.execConfig)
         assertEquals(result.config.enableNormalizationFlattenContainers, false)
@@ -16,8 +15,7 @@ struct ConfigTest {
     }
 
     @Test func testEmptyConfig() {
-        let result = parseConfig("")
-        assertEquals(result.errors, [])
+        let result = parseValidConfig("")
         assertTrue(result.allowReloadConfig)
         assertEquals(result.warnings.count, 1)
         assertTrue(result.strWarnings.first?.starts(with: "[WARNING] The current 'config-version = 1' is outdated.") == true)
@@ -25,8 +23,7 @@ struct ConfigTest {
 
     @Test func testParseDefaultConfig() {
         let toml = try! String(contentsOf: projectRoot.appending(component: "docs/config-examples/default-config.toml"), encoding: .utf8)
-        let result = parseConfig(toml)
-        assertEquals(result.errors, [])
+        let result = parseValidConfig(toml)
         assertEquals(result.warnings, [])
     }
 
@@ -41,13 +38,12 @@ struct ConfigTest {
     }
 
     @Test func testConfigVersionOutdatedWarning() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             config-version = 1
             """,
         )
         assertTrue(result.allowReloadConfig)
-        assertEquals(result.errors, [])
         assertEquals(result.strWarnings, [
             "[WARNING] The current 'config-version = 1' is outdated. " +
                 "Please consider migrating to 'config-version = \(ConfigVersion.max)'. " +
@@ -56,12 +52,11 @@ struct ConfigTest {
     }
 
     @Test func testLatestConfigVersionNoWarning() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             config-version = \(ConfigVersion.max)
             """,
         )
-        assertEquals(result.errors, [])
         assertEquals(result.warnings, [])
     }
 
@@ -104,24 +99,22 @@ struct ConfigTest {
     }
 
     @Test func testDropBindings() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             mode.main.binding = {}
             """,
         )
         assertTrue(result.allowReloadConfig)
-        assertEquals(result.errors, [])
         assertTrue(result.config.modes[mainModeId]?.bindings.isEmpty == true)
     }
 
     @Test func testParseMode() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             [mode.main.binding]
                 alt-h = 'focus left'
             """,
         )
-        assertEquals(result.errors, [])
         let binding = HotkeyBinding(.option, .h, .cmd(FocusCommand.new(direction: .left)))
         assertEquals(
             result.config.modes[mainModeId],
@@ -167,7 +160,7 @@ struct ConfigTest {
     }
 
     @Test func testPermanentWorkspaceNames() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             [mode.main.binding]
                 alt-1 = 'workspace 1'
@@ -176,7 +169,6 @@ struct ConfigTest {
                 alt-4 = ['workspace 4', 'focus left']
             """,
         )
-        assertEquals(result.errors, [])
         assertEquals(result.config.persistentWorkspaces.sorted(), ["1", "2", "3", "4"])
     }
 
@@ -223,30 +215,15 @@ struct ConfigTest {
 
     @Test func testConfigParseError() {
         assertFalse(parseConfig("true").allowReloadConfig)
-        assertEquals(
-            parseConfig("true").strErrors,
-            ["[ERROR] (Line 1) Syntax error: missing =."],
-        )
+        assertConfigErrors("true", ["[ERROR] (Line 1) Syntax error: missing =."])
 
-        assertEquals(
-            parseConfig("\n1").strErrors,
-            ["[ERROR] (Line 2) Syntax error: missing =."],
-        )
+        assertConfigErrors("\n1", ["[ERROR] (Line 2) Syntax error: missing =."])
 
-        assertEquals(
-            parseConfig("foo: 1").strErrors,
-            ["[ERROR] (Line 1) Syntax error: missing =."],
-        )
+        assertConfigErrors("foo: 1", ["[ERROR] (Line 1) Syntax error: missing =."])
 
-        assertEquals(
-            parseConfig("foo = 1.0").strErrors,
-            ["[ERROR] foo: Unsupported TOML type: Double"],
-        )
+        assertConfigErrors("foo = 1.0", ["[ERROR] foo: Unsupported TOML type: Double"])
 
-        assertEquals(
-            parseConfig("foo.bar = 1979-05-27").strErrors,
-            ["[ERROR] foo.bar: Unsupported TOML type: LocalDate", "[ERROR] foo: Unknown top-level key"],
-        )
+        assertConfigErrors("foo.bar = 1979-05-27", ["[ERROR] foo.bar: Unsupported TOML type: LocalDate", "[ERROR] foo: Unknown top-level key"])
     }
 
     @Test func testMoveWorkspaceToMonitorCommandParsing() {
@@ -354,7 +331,7 @@ struct ConfigTest {
             ]
             """,
         )
-        let matcher6Args = TestCmdArgs(rawArgs: [])
+        let matcher6Args = TestCmdArgs()
             .with(\.lhs, .initialized(.app(.appBundleId)))
             .with(\.infixOperator, .initialized(.equals))
             .with(\.rhs, .initialized("org.alacritty"))
@@ -409,7 +386,7 @@ struct ConfigTest {
     }
 
     @Test func testParseOnWindowDetected2() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             on-window-detected = [
                 { check-further-callbacks = true, run = '', },
@@ -423,8 +400,6 @@ struct ConfigTest {
                 rawRun: .empty,
             ),
         ])
-
-        assertEquals(result.errors, [])
     }
 
     @Test func testParseInlineTables() {
@@ -462,7 +437,7 @@ struct ConfigTest {
     }
 
     @Test func testParseOnWindowDetectedRegex() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             [[on-window-detected]]
                 if.app-name-regex-substring = '^system settings$'
@@ -471,7 +446,6 @@ struct ConfigTest {
         )
         let expected = WindowDetectedCallbackMatcher.legacy(LegacyWindowDetectedCallbackMatcher(appNameRegexSubstring: .new("^system settings$").getOrDie()))
         assertEquals(result.config.onWindowDetected.singleOrNil()!.matcher, expected)
-        assertEquals(result.errors, [])
     }
 
     @Test func testRegex() {
@@ -481,7 +455,7 @@ struct ConfigTest {
     }
 
     @Test func testParseGaps() {
-        let result1 = parseConfig(
+        let result1 = parseValidConfig(
             """
             [gaps]
                 inner.horizontal = 10
@@ -492,7 +466,6 @@ struct ConfigTest {
                 outer.right = [{ monitor.2 = 7 }, 8]
             """,
         )
-        assertEquals(result1.errors, [])
         assertEquals(
             result1.config.gaps,
             Gaps(
@@ -544,23 +517,21 @@ struct ConfigTest {
         )
 
         // Empty array is still accepted
-        let okResult = parseConfig(
+        _ = parseValidConfig(
             """
             after-login-command = []
             """,
         )
-        assertEquals(okResult.errors, [])
     }
 
     @Test func testOnFocusChangedAsSingleStringAndAsList() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             on-focus-changed = 'focus left'
             on-mode-changed = ['focus right', 'focus up']
             on-focused-monitor-changed = 'focus down'
             """,
         )
-        assertEquals(result.errors, [])
         assertEquals(result.config.onFocusChanged.flatten().count, 1)
         #expect(result.config.onFocusChanged.flatten()[0] is FocusCommand)
         assertEquals(result.config.onModeChanged.flatten().count, 2)
@@ -580,20 +551,18 @@ struct ConfigTest {
     }
 
     @Test func testParseDefaultRootContainerLayout() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             default-root-container-layout = 'accordion'
             """,
         )
-        assertEquals(result.errors, [])
         assertEquals(result.config.defaultRootContainerLayout, .accordion)
 
-        let listResult = parseConfig(
+        let listResult = parseValidConfig(
             """
             default-root-container-layout = 'list'
             """,
         )
-        assertEquals(listResult.errors, [])
         assertEquals(listResult.config.defaultRootContainerLayout, .tiles)
 
         let bad = parseConfig(
@@ -608,12 +577,11 @@ struct ConfigTest {
     }
 
     @Test func testParseDefaultRootContainerOrientation() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             default-root-container-orientation = 'vertical'
             """,
         )
-        assertEquals(result.errors, [])
         assertEquals(result.config.defaultRootContainerOrientation, .vertical)
 
         let bad = parseConfig(
@@ -641,12 +609,11 @@ struct ConfigTest {
 
     @Test func testDeprecatedNonEmptyWorkspacesRootContainersLayoutOnStartup() {
         // The 'smart' value used to be accepted and is silently dropped now
-        let smart = parseConfig(
+        _ = parseValidConfig(
             """
             non-empty-workspaces-root-containers-layout-on-startup = 'smart'
             """,
         )
-        assertEquals(smart.errors, [])
 
         let bad = parseConfig(
             """
@@ -660,22 +627,20 @@ struct ConfigTest {
     }
 
     @Test func testOutdatedConfigVersionWarning() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             config-version = 1
             """,
         )
-        assertEquals(result.errors, [])
         assertEquals(result.warnings.count, 1)
         #expect(result.warnings[0].message.contains("'config-version = 1' is outdated"))
 
         // config-version = 2 (the current max) should not produce the outdated warning
-        let v2 = parseConfig(
+        let v2 = parseValidConfig(
             """
             config-version = 2
             """,
         )
-        assertEquals(v2.errors, [])
         assertEquals(v2.warnings, [])
     }
 
@@ -688,7 +653,7 @@ struct ConfigTest {
     }
 
     @Test func testParseKeyMapping() {
-        let result = parseConfig(
+        let result = parseValidConfig(
             """
             [key-mapping.key-notation-to-key-code]
                 q = 'q'
@@ -698,7 +663,6 @@ struct ConfigTest {
                 alt-unicorn = 'workspace wonderland'
             """,
         )
-        assertEquals(result.errors, [])
         assertEquals(result.config.keyMapping, KeyMapping(preset: .qwerty, rawKeyNotationToKeyCode: [
             "q": .q,
             "unicorn": .u,
@@ -718,23 +682,33 @@ struct ConfigTest {
             "[ERROR] key-mapping.key-notation-to-key-code.q: 'qw' is invalid key code",
         ])
 
-        let dvorakResult = parseConfig(
+        let dvorakResult = parseValidConfig(
             """
             key-mapping.preset = 'dvorak'
             """,
         )
-        assertEquals(dvorakResult.errors, [])
         assertEquals(dvorakResult.config.keyMapping, KeyMapping(preset: .dvorak, rawKeyNotationToKeyCode: [:]))
         assertEquals(dvorakResult.config.keyMapping.resolve()["quote"], .q)
-        let colemakResult = parseConfig(
+        let colemakResult = parseValidConfig(
             """
             key-mapping.preset = 'colemak'
             """,
         )
-        assertEquals(colemakResult.errors, [])
         assertEquals(colemakResult.config.keyMapping, KeyMapping(preset: .colemak, rawKeyNotationToKeyCode: [:]))
         assertEquals(colemakResult.config.keyMapping.resolve()["f"], .e)
     }
+}
+
+@MainActor
+func assertConfigErrors(_ input: String, _ expected: [String], sourceLocation: SourceLocation = #_sourceLocation) {
+    assertEquals(parseConfig(input).strErrors, expected, sourceLocation: sourceLocation)
+}
+
+@MainActor
+func parseValidConfig(_ input: String, sourceLocation: SourceLocation = #_sourceLocation) -> ParseConfigResult {
+    let result = parseConfig(input)
+    assertEquals(result.errors, [], sourceLocation: sourceLocation)
+    return result
 }
 
 extension ParseConfigResult {

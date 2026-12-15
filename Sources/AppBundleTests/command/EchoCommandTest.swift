@@ -10,33 +10,33 @@ struct EchoCommandTest {
     @Test func testParse() {
         testParseSingleCommandSucc(
             "echo -- foo",
-            EchoCmdArgs(rawArgs: []).with(\.args, .initialized([[.literal("foo")]])),
+            EchoCmdArgs().with(\.args, .initialized([[.literal("foo")]])),
         )
         testParseSingleCommandSucc(
             "echo -- foo bar",
-            EchoCmdArgs(rawArgs: []).with(\.args, .initialized([[.literal("foo")], [.literal("bar")]])),
+            EchoCmdArgs().with(\.args, .initialized([[.literal("foo")], [.literal("bar")]])),
         )
         testParseSingleCommandSucc(
             "echo --stderr -- foo",
-            EchoCmdArgs(rawArgs: [])
+            EchoCmdArgs()
                 .with(\.args, .initialized([[.literal("foo")]]))
                 .with(\.isStderr, true),
         )
         testParseSingleCommandSucc(
             "echo -- '%{window-id}'",
-            EchoCmdArgs(rawArgs: []).with(\.args, .initialized([[.interVar(.formatVar(.window(.windowId)))]])),
+            EchoCmdArgs().with(\.args, .initialized([[.interVar(.formatVar(.window(.windowId)))]])),
         )
         testParseSingleCommandSucc(
             "echo -- 'id: %{window-id}'",
-            EchoCmdArgs(rawArgs: []).with(\.args, .initialized([[.literal("id: "), .interVar(.formatVar(.window(.windowId)))]])),
+            EchoCmdArgs().with(\.args, .initialized([[.literal("id: "), .interVar(.formatVar(.window(.windowId)))]])),
         )
         testParseSingleCommandSucc(
             "echo -- --stderr",
-            EchoCmdArgs(rawArgs: []).with(\.args, .initialized([[.literal("--stderr")]])),
+            EchoCmdArgs().with(\.args, .initialized([[.literal("--stderr")]])),
         )
         testParseSingleCommandSucc(
             "echo -- -h",
-            EchoCmdArgs(rawArgs: []).with(\.args, .initialized([[.literal("-h")]])),
+            EchoCmdArgs().with(\.args, .initialized([[.literal("-h")]])),
         )
 
         testParseCommandFail("echo", msg: "ERROR: Argument '--' is mandatory\nERROR: Argument '<string>' is mandatory", exitCode: 2)
@@ -51,71 +51,41 @@ struct EchoCommandTest {
 
     @Test func testRunPlainNoWindow() async {
         assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
-        let result = await parseCommand("echo -- foo").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stderr, [])
-        assertEquals(result.stdout, ["foo"])
+        await assertCommand("echo -- foo", exitCode: 0, stdout: ["foo"], stderr: [])
     }
 
     @Test func testRunMultipleArgs() async {
         assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
-        let result = await parseCommand("echo -- foo bar baz").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stderr, [])
-        assertEquals(result.stdout, ["foo", "bar", "baz"])
+        await assertCommand("echo -- foo bar baz", exitCode: 0, stdout: ["foo", "bar", "baz"], stderr: [])
     }
 
     @Test func testRunStderr() async {
         assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
-        let result = await parseCommand("echo --stderr -- foo").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, ["foo"])
+        await assertCommand("echo --stderr -- foo", exitCode: 0, stdout: [], stderr: ["foo"])
     }
 
     @Test func testRunWindowInterpolation() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-        }
-        let result = await parseCommand("echo -- '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stderr, [])
-        assertEquals(result.stdout, ["1"])
+        makeFocusedRootWindows([1], focus: 1)
+        await assertCommand("echo -- '%{window-id}'", exitCode: 0, stdout: ["1"], stderr: [])
     }
 
     @Test func testRunWindowInterpolationNoWindow() async {
         assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
-        let result = await parseCommand("echo -- '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, [noWindowIsFocused])
+        await assertCommand("echo -- '%{window-id}'", exitCode: 2, stdout: [], stderr: [noWindowIsFocused])
     }
 
     @Test func testRunWorkspaceInterpolation() async {
         assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
-        let result = await parseCommand("echo -- '%{workspace}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stderr, [])
-        assertEquals(result.stdout, [name])
+        await assertCommand("echo -- '%{workspace}'", exitCode: 0, stdout: [name], stderr: [])
     }
 
     @Test func testRunMixedLiteralAndInterpolation() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 42, parent: $0).focusWindow(), true)
-        }
-        let result = await parseCommand("echo -- 'id: %{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stderr, [])
-        assertEquals(result.stdout, ["id: 42"])
+        makeFocusedRootWindows([42], focus: 42)
+        await assertCommand("echo -- 'id: %{window-id}'", exitCode: 0, stdout: ["id: 42"], stderr: [])
     }
 
     @Test func testRunStderrWithInterpolation() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 5, parent: $0).focusWindow(), true)
-        }
-        let result = await parseCommand("echo --stderr -- '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, ["5"])
+        makeFocusedRootWindows([5], focus: 5)
+        await assertCommand("echo --stderr -- '%{window-id}'", exitCode: 0, stdout: [], stderr: ["5"])
     }
 }

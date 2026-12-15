@@ -1,6 +1,7 @@
 public struct LayoutCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    fileprivate init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    init() {}
+
     public static let parser: CmdParser<Self> = .init(
         kind: .layout,
         help: layout_help_generated,
@@ -64,7 +65,7 @@ private func parseToggleBetween(input: PosArgParserInput) -> ParsedCliArgs<[Layo
 }
 
 func parseLayoutCmdArgs(_ args: StrArrSlice) -> ParsedCmd<LayoutCmdArgs> {
-    parseSpecificCmdArgs(LayoutCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(LayoutCmdArgs(), args)
         .map {
             check(!$0.toggleBetween.val.isEmpty)
             return $0

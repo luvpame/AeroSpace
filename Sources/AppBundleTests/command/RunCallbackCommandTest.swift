@@ -10,27 +10,27 @@ struct RunCallbackCommandTest {
     @Test func testParse() {
         testParseSingleCommandSucc(
             "run-callback on-window-detected",
-            RunCallbackCmdArgs(rawArgs: []).with(\.callback, .initialized(.onWindowDetected)),
+            RunCallbackCmdArgs().with(\.callback, .initialized(.onWindowDetected)),
         )
         testParseSingleCommandSucc(
             "run-callback --for-every-window on-window-detected",
-            RunCallbackCmdArgs(rawArgs: [])
+            RunCallbackCmdArgs()
                 .with(\.callback, .initialized(.onWindowDetected))
                 .with(\.forEveryWindow, true),
         )
         testParseSingleCommandSucc(
             "run-callback --window-id 42 on-window-detected",
-            RunCallbackCmdArgs(rawArgs: [])
+            RunCallbackCmdArgs()
                 .with(\.callback, .initialized(.onWindowDetected))
                 .with(\.windowId, 42),
         )
         testParseSingleCommandSucc(
             "run-callback on-focus-changed",
-            RunCallbackCmdArgs(rawArgs: []).with(\.callback, .initialized(.onFocusChanged)),
+            RunCallbackCmdArgs().with(\.callback, .initialized(.onFocusChanged)),
         )
         testParseSingleCommandSucc(
             "run-callback on-focused-monitor-changed",
-            RunCallbackCmdArgs(rawArgs: []).with(\.callback, .initialized(.onFocusedMonitorChanged)),
+            RunCallbackCmdArgs().with(\.callback, .initialized(.onFocusedMonitorChanged)),
         )
     }
 

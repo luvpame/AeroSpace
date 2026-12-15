@@ -1,5 +1,6 @@
 public struct MoveNodeToWorkspaceCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    public init() {}
     public static let parser: CmdParser<Self> = .init(
         kind: .moveNodeToWorkspace,
         help: move_node_to_workspace_help_generated,
@@ -25,10 +26,6 @@ public struct MoveNodeToWorkspaceCmdArgs: CmdArgs {
     public var failIfNoop: Bool = false
     public var focusFollowsWindow: Bool = false
     public var target: Lateinit<WorkspaceTarget> = .uninitialized
-
-    public init(rawArgs: StrArrSlice) {
-        self.commonState = .init(rawArgs)
-    }
 }
 
 extension MoveNodeToWorkspaceCmdArgs {
@@ -37,7 +34,7 @@ extension MoveNodeToWorkspaceCmdArgs {
 }
 
 func parseMoveNodeToWorkspaceCmdArgs(_ args: StrArrSlice) -> ParsedCmd<MoveNodeToWorkspaceCmdArgs> {
-    parseSpecificCmdArgs(MoveNodeToWorkspaceCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(MoveNodeToWorkspaceCmdArgs(), args)
         .filter("--wrapAround requires using (prev|next) argument") { ($0._wrapAround != nil).implies($0.target.val.isRelatve) }
         .filterNot("--fail-if-noop is incompatible with (next|prev)") { $0.failIfNoop && $0.target.val.isRelatve }
         .filterNot("--window-id is incompatible with (next|prev)") { $0.windowId != nil && $0.target.val.isRelatve }

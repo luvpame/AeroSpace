@@ -22,7 +22,7 @@ protocol ArgParserInput {
 extension ArgParserInput {
     func getOrNil(relativeIndex i: Int) -> String? { args.getOrNil(atIndex: index + i) }
 
-    func nonFlagArgs() -> ArrSlice<String> {
+    func nonFlagArgs() -> StrArrSlice {
         var i = index
         while args.indices.contains(i) && !args[i].isCliDashFlag {
             i += 1

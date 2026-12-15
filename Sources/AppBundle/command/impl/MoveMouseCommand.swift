@@ -3,7 +3,6 @@ import Common
 
 struct MoveMouseCommand: Command {
     let args: MoveMouseCmdArgs
-    /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
         let mouse = mouseLocation

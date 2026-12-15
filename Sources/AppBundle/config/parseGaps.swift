@@ -10,17 +10,7 @@ struct Gaps: Withable, Equatable, Sendable {
         var vertical: DynamicConfigValue<Int>
         var horizontal: DynamicConfigValue<Int>
 
-        static let zero = Inner(vertical: 0, horizontal: 0)
-
-        init(vertical: Int, horizontal: Int) {
-            self.vertical = .constant(vertical)
-            self.horizontal = .constant(horizontal)
-        }
-
-        init(vertical: DynamicConfigValue<Int>, horizontal: DynamicConfigValue<Int>) {
-            self.vertical = vertical
-            self.horizontal = horizontal
-        }
+        static let zero = Inner(vertical: .constant(0), horizontal: .constant(0))
     }
 
     struct Outer: Withable, Equatable, Sendable {
@@ -29,21 +19,7 @@ struct Gaps: Withable, Equatable, Sendable {
         var top: DynamicConfigValue<Int>
         var right: DynamicConfigValue<Int>
 
-        static let zero = Outer(left: 0, bottom: 0, top: 0, right: 0)
-
-        init(left: Int, bottom: Int, top: Int, right: Int) {
-            self.left = .constant(left)
-            self.bottom = .constant(bottom)
-            self.top = .constant(top)
-            self.right = .constant(right)
-        }
-
-        init(left: DynamicConfigValue<Int>, bottom: DynamicConfigValue<Int>, top: DynamicConfigValue<Int>, right: DynamicConfigValue<Int>) {
-            self.left = left
-            self.bottom = bottom
-            self.top = top
-            self.right = right
-        }
+        static let zero = Outer(left: .constant(0), bottom: .constant(0), top: .constant(0), right: .constant(0))
     }
 }
 

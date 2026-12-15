@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 public func getMessageWindow(messageModel: MessageModel) -> some Scene {
     // Using SwiftUI.Window because another class in AeroSpace is already called Window
-    SwiftUI.Window(messageModel.message?.title ?? aeroSpaceAppName, id: messageWindowId) {
+    SwiftUI.Window(aeroSpaceAppName, id: messageWindowId) {
         MessageView(model: messageModel)
             .onAppear {
                 // Set activation policy; otherwise, AeroSpace windows won't be able to receive focus and accept keyboard input
@@ -40,7 +40,7 @@ struct MessageView: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundColor(.yellow)
                     .font(.system(size: 48))
-                Text("\(model.message?.description ?? "")")
+                Text(model.message == nil ? "" : "AeroSpace Config Diagnostics")
                     .padding(.horizontal)
                     .focusable()
             }
@@ -72,12 +72,9 @@ struct MessageView: View {
             .padding(.horizontal)
             HStack {
                 Spacer()
-                if let type = model.message?.type {
-                    switch type {
-                        case .config:
-                            reloadConfigButton(showShortcutGroup: true, warningsAsErrors: model.message?.containsWarnings == true)
-                            openConfigButton(showShortcutGroup: true)
-                    }
+                if model.message != nil {
+                    reloadConfigButton(showShortcutGroup: true, warningsAsErrors: model.message?.containsWarnings == true)
+                    openConfigButton(showShortcutGroup: true)
                 }
                 let closeButton = Button("Close") { model.message = nil }.keyboardShortcut(.defaultAction)
                 shortcutGroup(label: Image(systemName: "return.left"), content: closeButton)
@@ -108,28 +105,7 @@ public final class MessageModel: ObservableObject {
     private init() {}
 }
 
-public enum MessageType {
-    case config
-}
-
 public struct Message: Hashable, Equatable {
-    public let type: MessageType
-    public let title: String
-    public let description: String
     public let body: String
     public let containsWarnings: Bool
-
-    init(
-        type: MessageType = .config,
-        title: String = aeroSpaceAppName,
-        description: String = "AeroSpace Config Diagnostics",
-        body: String,
-        containsWarnings: Bool,
-    ) {
-        self.type = type
-        self.title = title
-        self.description = description
-        self.body = body
-        self.containsWarnings = containsWarnings
-    }
 }

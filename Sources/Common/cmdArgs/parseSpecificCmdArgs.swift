@@ -1,5 +1,6 @@
 func parseSpecificCmdArgs<T: CmdArgs>(_ raw: T, _ args: StrArrSlice) -> ParsedCmd<T> {
     var raw = raw
+    raw.commonState.rawArgsForStrRepr = .init(args)
     var errors: [String] = []
 
     var posArgumentParserIndex = 0

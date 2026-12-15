@@ -13,14 +13,6 @@ func assertFalse(_ actual: Bool, sourceLocation: SourceLocation = #_sourceLocati
     assertEquals(actual, false, sourceLocation: sourceLocation)
 }
 
-// Because assertEquals default messages are unreadable!
-// periphery:ignore
-func assertNotEquals<T>(_ actual: T, _ expected: T, sourceLocation: SourceLocation = #_sourceLocation) where T: Equatable {
-    if actual == expected {
-        failExpectedActual("not \(expected)", actual, sourceLocation: sourceLocation)
-    }
-}
-
 func assertNil(_ actual: Any?, sourceLocation: SourceLocation = #_sourceLocation) {
     if let actual {
         failExpectedActual("nil", actual, sourceLocation: sourceLocation)
@@ -39,6 +31,63 @@ func assertEquals<T>(_ actual: T, _ expected: T, additionalMsg: String? = nil, s
     }
 }
 
+
+func assertParseError(_ command: String, _ expected: String, sourceLocation: SourceLocation = #_sourceLocation) {
+    assertEquals(parseCommand(command).errorOrNil, expected, sourceLocation: sourceLocation)
+}
+
+func assertCmdResult(
+    _ actual: CmdResult,
+    exitCode: Int32,
+    stdout: [String?]? = nil,
+    stderr: [String]? = nil,
+    sourceLocation: SourceLocation = #_sourceLocation,
+) {
+    assertEquals(actual.exitCode.rawValue, exitCode, sourceLocation: sourceLocation)
+    if let stdout { assertEquals(actual.stdout.map(Optional.some), stdout, sourceLocation: sourceLocation) }
+    if let stderr { assertEquals(actual.stderr, stderr, sourceLocation: sourceLocation) }
+}
+
+@MainActor
+func assertLayoutAfter(
+    _ command: String,
+    node: TreeNode,
+    expected: LayoutDescription,
+    sourceLocation: SourceLocation = #_sourceLocation,
+) async {
+    await parseCommand(command).cmdOrDie.run(.defaultEnv, .emptyStdin)
+    assertEquals(node.layoutDescription, expected, sourceLocation: sourceLocation)
+}
+
+@MainActor
+func assertFocusedWindowAfter(
+    _ command: String,
+    expected: OpaqueWindowId?,
+    sourceLocation: SourceLocation = #_sourceLocation,
+) async {
+    await parseCommand(command).cmdOrDie.run(.defaultEnv, .emptyStdin)
+    assertEquals(globalFocus.windowOrNil?.windowId, expected, sourceLocation: sourceLocation)
+}
+
+@MainActor
+func assertFocusedAndMostRecent(_ expected: OpaqueWindowId?, root: TilingContainer, sourceLocation: SourceLocation = #_sourceLocation) {
+    assertEquals(globalFocus.windowOrNil?.windowId, expected, sourceLocation: sourceLocation)
+    assertEquals(root.mostRecentWindowRecursive?.windowId, expected, sourceLocation: sourceLocation)
+}
+
+@discardableResult
+@MainActor
+func assertCommand(
+    _ command: String,
+    exitCode: Int32,
+    stdout: [String?]? = nil,
+    stderr: [String]? = nil,
+    sourceLocation: SourceLocation = #_sourceLocation,
+) async -> CmdResult {
+    let result = await parseCommand(command).cmdOrDie.run(.defaultEnv, .emptyStdin)
+    assertCmdResult(result, exitCode: exitCode, stdout: stdout, stderr: stderr, sourceLocation: sourceLocation)
+    return result
+}
 
 func assertSucc<T>(_ actual: Result<T, some Any>, sourceLocation: SourceLocation = #_sourceLocation) {
     switch actual {

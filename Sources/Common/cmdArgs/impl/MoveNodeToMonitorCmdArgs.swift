@@ -1,6 +1,7 @@
 public struct MoveNodeToMonitorCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    fileprivate init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    init() {}
+
     public static let parser: CmdParser<Self> = .init(
         kind: .moveNodeToMonitor,
         help: move_node_to_monitor_help_generated,
@@ -30,7 +31,7 @@ public struct MoveNodeToMonitorCmdArgs: CmdArgs {
 }
 
 func parseMoveNodeToMonitorCmdArgs(_ args: StrArrSlice) -> ParsedCmd<MoveNodeToMonitorCmdArgs> {
-    parseSpecificCmdArgs(MoveNodeToMonitorCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(MoveNodeToMonitorCmdArgs(), args)
         .filter("--wrap-around is incompatible with <monitor-pattern> argument") { $0.wrapAround.implies(!$0.target.val.isPatterns) }
         .filter("--fail-if-noop is incompatible with \(MonitorTarget.casesExceptPatterns.joinedCliArgs)") { $0.failIfNoop.implies($0.target.val.isPatterns) }
 }

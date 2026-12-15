@@ -1,13 +1,12 @@
 public struct SplitCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    fileprivate init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .split,
         help: split_help_generated,
         flags: [
             "--window-id": windowIdSubArgParser(),
         ],
-        posArgs: [newMandatoryPosArgParser(\.arg, parseSplitArg, placeholder: SplitArg.unionLiteral)],
+        posArgs: [newMandatoryPosArgParser(\.arg, parseEnumPosArg, placeholder: SplitArg.unionLiteral)],
     )
 
     public var arg: Lateinit<SplitArg> = .uninitialized
@@ -18,9 +17,5 @@ public struct SplitCmdArgs: CmdArgs {
 }
 
 func parseSplitCmdArgs(_ args: StrArrSlice) -> ParsedCmd<SplitCmdArgs> {
-    parseSpecificCmdArgs(SplitCmdArgs(rawArgs: args), args)
-}
-
-private func parseSplitArg(i: PosArgParserInput) -> ParsedCliArgs<SplitCmdArgs.SplitArg> {
-    .init(parseEnum(i.arg, SplitCmdArgs.SplitArg.self), advanceBy: 1)
+    parseSpecificCmdArgs(SplitCmdArgs(), args)
 }

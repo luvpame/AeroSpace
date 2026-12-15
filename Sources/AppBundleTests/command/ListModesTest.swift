@@ -7,11 +7,11 @@ import Testing
 @Suite(.serializedGlobally)
 struct ListModesTest {
     @Test func testParseListModesCommand() {
-        testParseSingleCommandSucc("list-modes", ListModesCmdArgs(rawArgs: []))
-        testParseSingleCommandSucc("list-modes --current", ListModesCmdArgs(rawArgs: []).with(\.current, true))
-        testParseSingleCommandSucc("list-modes --json", ListModesCmdArgs(rawArgs: []).with(\.json, true))
-        testParseSingleCommandSucc("list-modes --count", ListModesCmdArgs(rawArgs: []).with(\.outputOnlyCount, true))
-        testParseSingleCommandSucc("list-modes --current --json", ListModesCmdArgs(rawArgs: []).with(\.current, true).with(\.json, true))
+        testParseSingleCommandSucc("list-modes", ListModesCmdArgs())
+        testParseSingleCommandSucc("list-modes --current", ListModesCmdArgs().with(\.current, true))
+        testParseSingleCommandSucc("list-modes --json", ListModesCmdArgs().with(\.json, true))
+        testParseSingleCommandSucc("list-modes --count", ListModesCmdArgs().with(\.outputOnlyCount, true))
+        testParseSingleCommandSucc("list-modes --current --json", ListModesCmdArgs().with(\.current, true).with(\.json, true))
     }
 
     @Test func testParseListModesCommandConflicts() {
@@ -27,20 +27,11 @@ struct ListModesTest {
             "resize": Mode(bindings: [:]),
         ]
 
-        let defaultResult = await parseCommand("list-modes").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(defaultResult.exitCode.rawValue, 0)
-        assertEquals(defaultResult.stdout, ["main", "resize", "service"])
-        assertEquals(defaultResult.stderr, [])
+        await assertCommand("list-modes", exitCode: 0, stdout: ["main", "resize", "service"], stderr: [])
 
-        let currentResult = await parseCommand("list-modes --current").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(currentResult.exitCode.rawValue, 0)
-        assertEquals(currentResult.stdout, ["main"])
-        assertEquals(currentResult.stderr, [])
+        await assertCommand("list-modes --current", exitCode: 0, stdout: ["main"], stderr: [])
 
-        let countResult = await parseCommand("list-modes --count").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(countResult.exitCode.rawValue, 0)
-        assertEquals(countResult.stdout, ["3"])
-        assertEquals(countResult.stderr, [])
+        await assertCommand("list-modes --count", exitCode: 0, stdout: ["3"], stderr: [])
 
         let jsonResult = await parseCommand("list-modes --json").cmdOrDie.run(.defaultEnv, .emptyStdin)
         let expectedJson = JSONEncoder.aeroSpaceDefault.encodeToString([
@@ -48,16 +39,12 @@ struct ListModesTest {
             ["mode-id": "resize"],
             ["mode-id": "service"],
         ])
-        assertEquals(jsonResult.exitCode.rawValue, 0)
-        assertEquals(jsonResult.stdout, [expectedJson])
-        assertEquals(jsonResult.stderr, [])
+        assertCmdResult(jsonResult, exitCode: 0, stdout: [expectedJson], stderr: [])
 
         let currentJsonResult = await parseCommand("list-modes --current --json").cmdOrDie.run(.defaultEnv, .emptyStdin)
         let expectedCurrentJson = JSONEncoder.aeroSpaceDefault.encodeToString([
             ["mode-id": "main"],
         ])
-        assertEquals(currentJsonResult.exitCode.rawValue, 0)
-        assertEquals(currentJsonResult.stdout, [expectedCurrentJson])
-        assertEquals(currentJsonResult.stderr, [])
+        assertCmdResult(currentJsonResult, exitCode: 0, stdout: [expectedCurrentJson], stderr: [])
     }
 }

@@ -4,7 +4,6 @@ import ISSoundAdditions
 
 struct VolumeCommand: Command {
     let args: VolumeCmdArgs
-    /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         switch args.action.val {

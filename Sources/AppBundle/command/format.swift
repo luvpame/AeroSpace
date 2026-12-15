@@ -5,11 +5,6 @@ struct WindowWithPrefetchedTitle {
     let window: Window
     let title: String?
 
-    private init(window: Window, title: String?) {
-        self.window = window
-        self.title = title
-    }
-
     static func resolveWindow(_ window: Window, for formatVar: FormatVar, _ cm: CancellationMode) async throws -> Self {
         try await resolveWindow(window, needsTitle: formatVar == .window(.windowTitle), cm)
     }
@@ -22,10 +17,6 @@ struct WindowWithPrefetchedTitle {
     private static func resolveWindow(_ window: Window, needsTitle: Bool, _ cm: CancellationMode) async throws -> Self {
         let title = needsTitle ? try await window.getTitle(cm) : nil
         return .init(window: window, title: title)
-    }
-
-    static func forTest(window: Window, title: String?) -> Self {
-        .init(window: window, title: title)
     }
 }
 
@@ -42,6 +33,36 @@ enum AeroObj {
             case .app: .app
             case .monitor: .monitor
         }
+    }
+}
+
+protocol ListOutputCmdArgs {
+    var format: [InterToken<InterVar>] { get }
+    var _format: [InterToken<InterVar>] { get }
+    var outputOnlyCount: Bool { get }
+    var json: Bool { get }
+}
+
+extension ListAppsCmdArgs: ListOutputCmdArgs {}
+extension ListMonitorsCmdArgs: ListOutputCmdArgs {}
+extension ListWindowsCmdArgs: ListOutputCmdArgs {}
+extension ListWorkspacesCmdArgs: ListOutputCmdArgs {}
+
+@MainActor
+func formatAeroObjListOutput(_ args: any ListOutputCmdArgs, count: Int, list: [AeroObj], io: CmdIo) -> BinaryExitCode {
+    return switch true {
+        case args.outputOnlyCount:
+            .succ(io.out("\(count)"))
+        case args.json:
+            switch list.formatToJson(args.format, ignoreRightPaddingVar: args._format.isEmpty) {
+                case .success(let json): .succ(io.out(json))
+                case .failure(let msg): .fail(io.err(msg))
+            }
+        default:
+            switch list.format(args.format) {
+                case .success(let lines): .succ(io.out(lines))
+                case .failure(let msg): .fail(io.err(msg.map(\.description).joinErrors()))
+            }
     }
 }
 

@@ -8,14 +8,14 @@ struct EvalCommandTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testParse() {
-        testParseSingleCommandSucc("eval 'workspace foo'", EvalCmdArgs(rawArgs: []).with(\.shellExpr, .initialized("workspace foo")))
+        testParseSingleCommandSucc("eval 'workspace foo'", EvalCmdArgs().with(\.shellExpr, .initialized("workspace foo")))
         assertEquals(parseCommand("eval").errorOrNil, "ERROR: Argument '<aerospace-shell-expr>' is mandatory")
     }
 
     @Test func testParseDoubleDash() {
         testParseSingleCommandSucc(
             "eval -- '--anything'",
-            EvalCmdArgs(rawArgs: []).with(\.shellExpr, .initialized("--anything")),
+            EvalCmdArgs().with(\.shellExpr, .initialized("--anything")),
         )
         assertEquals(parseCommand("eval --").errorOrNil, "ERROR: Argument '<aerospace-shell-expr>' is mandatory")
     }
@@ -23,20 +23,14 @@ struct EvalCommandTest {
     @Test func testRunSimpleCommand() async {
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
 
-        let result = await parseCommand("eval 'workspace b'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, [])
+        await assertCommand("eval 'workspace b'", exitCode: 0, stdout: [], stderr: [])
         assertEquals(globalFocus.workspace.name, "b")
     }
 
     @Test func testRunForwardsStdout() async {
         assertTrue(Workspace.get(byName: name).focusWorkspace())
 
-        let result = await parseCommand("eval 'echo -- hello'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, ["hello"])
-        assertEquals(result.stderr, [])
+        await assertCommand("eval 'echo -- hello'", exitCode: 0, stdout: ["hello"], stderr: [])
     }
 
     @Test func testRunShellComposition() async {
@@ -50,45 +44,31 @@ struct EvalCommandTest {
     @Test func testRunEmptyShellExpr() async {
         assertTrue(Workspace.get(byName: name).focusWorkspace())
 
-        let result = await parseCommand("eval ''").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 0)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, [])
+        await assertCommand("eval ''", exitCode: 0, stdout: [], stderr: [])
     }
 
     @Test func testRunUnrecognizedSubcommand() async {
         assertTrue(Workspace.get(byName: name).focusWorkspace())
 
-        let result = await parseCommand("eval 'no-such-command'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, ["Unrecognized subcommand 'no-such-command'"])
+        await assertCommand("eval 'no-such-command'", exitCode: 2, stdout: [], stderr: ["Unrecognized subcommand 'no-such-command'"])
     }
 
     @Test func testRunInnerParseFailureForwardsErrorAndExitCode() async {
         assertTrue(Workspace.get(byName: name).focusWorkspace())
 
-        let result = await parseCommand("eval 'workspace'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, ["ERROR: Argument '(<workspace-name>|next|prev)' is mandatory"])
+        await assertCommand("eval 'workspace'", exitCode: 2, stdout: [], stderr: ["ERROR: Argument '(<workspace-name>|next|prev)' is mandatory"])
     }
 
     @Test func testRunRejectsInnerHelp() async {
         assertTrue(Workspace.get(byName: name).focusWorkspace())
 
-        let result = await parseCommand("eval 'workspace --help'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stdout, [])
-        assertEquals(result.stderr, ["--help is not supported inside eval command"])
+        await assertCommand("eval 'workspace --help'", exitCode: 2, stdout: [], stderr: ["--help is not supported inside eval command"])
     }
 
     @Test func testRunNestedEval() async {
         assertTrue(Workspace.get(byName: "a").focusWorkspace())
 
-        let result = await parseCommand("eval 'eval \"workspace b\"'").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(result.exitCode.rawValue, 2)
-        assertEquals(result.stderr, ["Illegal eval (Tip: nested evals are forbidden)"])
+        await assertCommand("eval 'eval \"workspace b\"'", exitCode: 2, stderr: ["Illegal eval (Tip: nested evals are forbidden)"])
         assertEquals(globalFocus.workspace.name, "a")
     }
 }

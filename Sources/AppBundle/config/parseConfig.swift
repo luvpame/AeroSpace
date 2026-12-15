@@ -364,10 +364,6 @@ extension OrderedJson {
     }
 }
 
-func parseTomlArray(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<OrderedJson.JsonArray> {
-    raw.asArrayOrNil.toResult(expectedActualTypeDiagnostic(expected: .array, actual: raw.tomlType, backtrace))
-}
-
 func parseNonEmptyTable<T: Withable>(
     _ raw: OrderedJson,
     _ initial: T,
@@ -408,7 +404,7 @@ private func parsePersistentWorkspaces(_ raw: OrderedJson, _ backtrace: ConfigBa
 }
 
 private func parseArrayOfStrings(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<[String]> {
-    parseTomlArray(raw, backtrace)
+    raw.asArrayOrNil.toResult(expectedActualTypeDiagnostic(expected: .array, actual: raw.tomlType, backtrace))
         .flatMap { arr in
             arr.enumerated().mapAllOrFailure { (index, elem) in
                 parseString(elem, backtrace + .index(index))

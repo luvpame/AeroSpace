@@ -1,30 +1,10 @@
 import AppKit
 import Common
 
-@MainActor
-private var resizeWithMouseTask: Task<(), any Error>? = nil
+private let resizeWithMouseTask = MouseManipulationTask()
 
 func resizedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableRawPointer?) {
-    let notif = notif as String
-    let nativeWindowId = ax.containingNativeWindowId().valueOrNil
-    let pid = axTaskLocalAppThreadToken.orDie().pid
-    Task.startUnstructured { @MainActor in
-        guard let token: RunSessionGuard = .isServerEnabled else { return }
-        guard let nativeWindowId,
-              let window = Window.get(byNativeId: nativeWindowId, pid: pid),
-              try await isManipulatedWithMouse(window)
-        else {
-            scheduleCancellableCompleteRefreshSession(.ax(notif))
-            return
-        }
-        resizeWithMouseTask?.cancel()
-        resizeWithMouseTask = Task.startUnstructured {
-            try checkCancellation(.cancellable)
-            try await runLightSession(.ax(notif), token) {
-                try await resizeWithMouse(window)
-            }
-        }
-    }
+    mouseManipulationObs(ax: ax, notif: notif, task: resizeWithMouseTask, operation: resizeWithMouse)
 }
 
 @MainActor

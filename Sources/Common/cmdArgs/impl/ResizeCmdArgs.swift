@@ -1,6 +1,7 @@
 public struct ResizeCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    fileprivate init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    init() {}
+
     public static let parser: CmdParser<Self> = .init(
         kind: .resize,
         help: resize_help_generated,
@@ -8,7 +9,7 @@ public struct ResizeCmdArgs: CmdArgs {
             "--window-id": windowIdSubArgParser(),
         ],
         posArgs: [
-            newMandatoryPosArgParser(\.dimension, parseDimension, placeholder: "(smart|smart-opposite|width|height)"),
+            newMandatoryPosArgParser(\.dimension, parseEnumPosArg, placeholder: "(smart|smart-opposite|width|height)"),
             newMandatoryPosArgParser(\.units, parseUnits, placeholder: "[+|-]<number>"),
         ],
     )
@@ -39,11 +40,7 @@ public struct ResizeCmdArgs: CmdArgs {
 }
 
 func parseResizeCmdArgs(_ args: StrArrSlice) -> ParsedCmd<ResizeCmdArgs> {
-    parseSpecificCmdArgs(ResizeCmdArgs(rawArgs: args), args)
-}
-
-private func parseDimension(i: PosArgParserInput) -> ParsedCliArgs<ResizeCmdArgs.Dimension> {
-    .init(parseEnum(i.arg, ResizeCmdArgs.Dimension.self), advanceBy: 1)
+    parseSpecificCmdArgs(ResizeCmdArgs(), args)
 }
 
 private func parseUnits(i: PosArgParserInput) -> ParsedCliArgs<ResizeCmdArgs.Units> {

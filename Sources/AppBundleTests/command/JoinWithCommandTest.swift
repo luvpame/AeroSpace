@@ -8,14 +8,9 @@ struct JoinWithCommandTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testMoveIn() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
-            TestWindow.new(id: 0, parent: $0)
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        let root = makeFocusedRootWindows([0, 1, 2], focus: 1)
 
-        await parseCommand("join-with right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([
+        await assertLayoutAfter("join-with right", node: root, expected: .h_tiles([
             .window(0),
             .v_tiles([
                 .window(1),
@@ -36,8 +31,7 @@ struct JoinWithCommandTest {
         }
         window3.markAsMostRecentChild()
 
-        await parseCommand("join-with right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([
+        await assertLayoutAfter("join-with right", node: root, expected: .h_tiles([
             .window(1),
             .v_tiles([
                 .window(3),
@@ -65,8 +59,7 @@ struct JoinWithCommandTest {
         }
         window4.markAsMostRecentChild()
 
-        await parseCommand("join-with left").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([
+        await assertLayoutAfter("join-with left", node: root, expected: .h_tiles([
             .v_tiles([
                 .h_tiles([.window(1), .window(2)]),
                 .h_tiles([.window(6), .window(4), .window(5)]),
@@ -84,8 +77,7 @@ struct JoinWithCommandTest {
             }
         }
 
-        await parseCommand("join-with right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(root.layoutDescription, .h_tiles([
+        await assertLayoutAfter("join-with right", node: root, expected: .h_tiles([
             .v_tiles([
                 .window(1),
                 .v_tiles([.window(2), .window(3)]),

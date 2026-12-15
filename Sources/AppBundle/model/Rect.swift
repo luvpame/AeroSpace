@@ -41,8 +41,6 @@ extension Rect {
     }
 
     var topLeftCorner: Point { Point(x: topLeftX, y: topLeftY) }
-    // periphery:ignore
-    var topRightCorner: Point { Point(x: maxX, y: minY) }
     var bottomRightCorner: Point { Point(x: maxX, y: maxY) }
     var bottomLeftCorner: Point { Point(x: minX, y: maxY) }
 

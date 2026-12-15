@@ -80,12 +80,7 @@ extension Shell where T == any Command {
             case (.pipe(let a), .pipe(let b)): zipIfCountsAreEqual(a, b)?.allSatisfy { a, b in a.strictEquals(b) } == true
             case (.seq(let a), .seq(let b)): zipIfCountsAreEqual(a, b)?.allSatisfy { a, b in a.strictEquals(b) } == true
 
-            case (.empty, _): false
-            case (.cmd, _): false
-            case (.and, _): false
-            case (.or, _): false
-            case (.pipe, _): false
-            case (.seq, _): false
+            default: false
         }
     }
 }

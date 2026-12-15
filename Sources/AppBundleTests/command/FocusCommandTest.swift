@@ -30,35 +30,14 @@ struct FocusCommandTest {
         expected.rawBoundaries = .workspace
         testParseSingleCommandSucc("focus --boundaries workspace left", expected)
 
-        assertEquals(
-            parseCommand("focus --boundaries workspace --boundaries workspace left").errorOrNil,
-            "ERROR: Duplicated flag '--boundaries'",
-        )
-        assertEquals(
-            parseCommand("focus --window-id 42 --ignore-floating").errorOrNil,
-            "--window-id is incompatible with other options",
-        )
-        assertEquals(
-            parseCommand("focus --boundaries all-monitors-outer-frame dfs-next").errorOrNil,
-            "(dfs-next|dfs-prev) only supports --boundaries workspace",
-        )
+        assertParseError("focus --boundaries workspace --boundaries workspace left", "ERROR: Duplicated flag '--boundaries'")
+        assertParseError("focus --window-id 42 --ignore-floating", "--window-id is incompatible with other options")
+        assertParseError("focus --boundaries all-monitors-outer-frame dfs-next", "(dfs-next|dfs-prev) only supports --boundaries workspace")
 
-        assertEquals(
-            parseCommand("focus --window-id 42 --wrap-around").errorOrNil,
-            "--window-id is incompatible with other options",
-        )
-        assertEquals(
-            parseCommand("focus left --boundaries-action wrap-around-the-workspace --wrap-around").errorOrNil,
-            "ERROR: Conflicting flags: --boundaries-action, --wrap-around",
-        )
-        assertEquals(
-            parseCommand("focus dfs-next --fail-if-fullscreen").errorOrNil,
-            "--fail-if-fullscreen/--fail-if-macos-native-fullscreen require using (left|down|up|right) argument",
-        )
-        assertEquals(
-            parseCommand("focus --fail-if-macos-native-fullscreen --window-id 42").errorOrNil,
-            "--window-id is incompatible with other options",
-        )
+        assertParseError("focus --window-id 42 --wrap-around", "--window-id is incompatible with other options")
+        assertParseError("focus left --boundaries-action wrap-around-the-workspace --wrap-around", "ERROR: Conflicting flags: --boundaries-action, --wrap-around")
+        assertParseError("focus dfs-next --fail-if-fullscreen", "--fail-if-fullscreen/--fail-if-macos-native-fullscreen require using (left|down|up|right) argument")
+        assertParseError("focus --fail-if-macos-native-fullscreen --window-id 42", "--window-id is incompatible with other options")
         assertNil(parseCommand("focus --fail-if-fullscreen --fail-if-macos-native-fullscreen left").errorOrNil)
     }
 
@@ -90,10 +69,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFailIfFullscreenAllowsRegularWindows() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        makeFocusedRootWindows([1, 2], focus: 1)
 
         let result = await parseCommand("focus --fail-if-fullscreen --fail-if-macos-native-fullscreen right").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -102,11 +78,7 @@ struct FocusCommandTest {
 
     @Test func testFocus() {
         assertEquals(globalFocus.windowOrNil, nil)
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            TestWindow.new(id: 1, parent: $0)
-            assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 3, parent: $0)
-        }
+        makeFocusedRootWindows([1, 2, 3], focus: 2)
         assertEquals(globalFocus.windowOrNil?.windowId, 2)
     }
 
@@ -119,19 +91,14 @@ struct FocusCommandTest {
         }
 
         assertEquals(globalFocus.windowOrNil?.windowId, 2)
-        await parseCommand("focus right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 3)
+        await assertFocusedWindowAfter("focus right", expected: 3)
     }
 
     @Test func testFocusAlongTheContainerOrientation() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        makeFocusedRootWindows([1, 2], focus: 1)
 
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
-        await parseCommand("focus right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+        await assertFocusedWindowAfter("focus right", expected: 2)
     }
 
     @Test func testFocusAcrossTheContainerOrientation() async {
@@ -142,32 +109,22 @@ struct FocusCommandTest {
         }
 
         assertEquals(globalFocus.windowOrNil?.windowId, 2)
-        await parseCommand("focus up").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 2)
-        await parseCommand("focus down").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+        await assertFocusedWindowAfter("focus up", expected: 2)
+        await assertFocusedWindowAfter("focus down", expected: 2)
     }
 
     @Test func testFocusNoWrapping() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        makeFocusedRootWindows([1, 2], focus: 1)
 
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
-        await parseCommand("focus left").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+        await assertFocusedWindowAfter("focus left", expected: 1)
     }
 
     @Test func testFocusWrapping() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        makeFocusedRootWindows([1, 2], focus: 1)
 
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
-        await parseCommand("focus --boundaries workspace --boundaries-action wrap-around-the-workspace left").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+        await assertFocusedWindowAfter("focus --boundaries workspace --boundaries-action wrap-around-the-workspace left", expected: 2)
     }
 
     @Test func testFocusFindMruLeaf() async {
@@ -189,19 +146,16 @@ struct FocusCommandTest {
 
         assertEquals(workspace.mostRecentWindowRecursive?.windowId, 3) // The latest bound
         _ = startWindow.focusWindow()
-        await parseCommand("focus right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 3)
+        await assertFocusedWindowAfter("focus right", expected: 3)
 
         window2.markAsMostRecentChild()
         _ = startWindow.focusWindow()
-        await parseCommand("focus right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+        await assertFocusedWindowAfter("focus right", expected: 2)
 
         window3.markAsMostRecentChild()
         unrelatedWindow.markAsMostRecentChild()
         _ = startWindow.focusWindow()
-        await parseCommand("focus right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+        await assertFocusedWindowAfter("focus right", expected: 2)
     }
 
     @Test func testFocusOutsideOfTheContainer() async {
@@ -212,8 +166,7 @@ struct FocusCommandTest {
             }
         }
 
-        await parseCommand("focus left").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+        await assertFocusedWindowAfter("focus left", expected: 1)
     }
 
     @Test func testFocusOutsideOfTheContainer2() async {
@@ -224,8 +177,7 @@ struct FocusCommandTest {
             }
         }
 
-        await parseCommand("focus left").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+        await assertFocusedWindowAfter("focus left", expected: 1)
     }
 
     @Test func testFocusDfsRelative() async {
@@ -242,19 +194,13 @@ struct FocusCommandTest {
 
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
 
-        await parseCommand("focus dfs-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 2)
-        await parseCommand("focus dfs-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 3)
-        await parseCommand("focus dfs-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 4)
+        await assertFocusedWindowAfter("focus dfs-next", expected: 2)
+        await assertFocusedWindowAfter("focus dfs-next", expected: 3)
+        await assertFocusedWindowAfter("focus dfs-next", expected: 4)
 
-        await parseCommand("focus dfs-prev").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 3)
-        await parseCommand("focus dfs-prev").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 2)
-        await parseCommand("focus dfs-prev").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+        await assertFocusedWindowAfter("focus dfs-prev", expected: 3)
+        await assertFocusedWindowAfter("focus dfs-prev", expected: 2)
+        await assertFocusedWindowAfter("focus dfs-prev", expected: 1)
     }
 
     @Test func testFocusSkipsTombstones() async {
@@ -276,55 +222,35 @@ struct FocusCommandTest {
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
 
         // Directional
-        await parseCommand("focus right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 5)
-        await parseCommand("focus down").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 5)
-        await parseCommand("focus up").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 5)
-        await parseCommand("focus right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 7)
-        await parseCommand("focus left").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 5)
-        await parseCommand("focus left").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 1)
-        await parseCommand("focus --boundaries-action wrap-around-the-workspace left").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 7)
-        await parseCommand("focus --boundaries-action wrap-around-the-workspace right").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+        await assertFocusedWindowAfter("focus right", expected: 5)
+        await assertFocusedWindowAfter("focus down", expected: 5)
+        await assertFocusedWindowAfter("focus up", expected: 5)
+        await assertFocusedWindowAfter("focus right", expected: 7)
+        await assertFocusedWindowAfter("focus left", expected: 5)
+        await assertFocusedWindowAfter("focus left", expected: 1)
+        await assertFocusedWindowAfter("focus --boundaries-action wrap-around-the-workspace left", expected: 7)
+        await assertFocusedWindowAfter("focus --boundaries-action wrap-around-the-workspace right", expected: 1)
 
         // DFS relative
-        await parseCommand("focus dfs-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 5)
-        await parseCommand("focus dfs-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 7)
-        await parseCommand("focus --boundaries-action wrap-around-the-workspace dfs-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 1)
-        await parseCommand("focus --boundaries-action wrap-around-the-workspace dfs-prev").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 7)
-        await parseCommand("focus dfs-prev").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 5)
+        await assertFocusedWindowAfter("focus dfs-next", expected: 5)
+        await assertFocusedWindowAfter("focus dfs-next", expected: 7)
+        await assertFocusedWindowAfter("focus --boundaries-action wrap-around-the-workspace dfs-next", expected: 1)
+        await assertFocusedWindowAfter("focus --boundaries-action wrap-around-the-workspace dfs-prev", expected: 7)
+        await assertFocusedWindowAfter("focus dfs-prev", expected: 5)
 
         // DFS index
-        await parseCommand("focus --dfs-index 0").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 1)
-        await parseCommand("focus --dfs-index 1").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 5)
-        await parseCommand("focus --dfs-index 2").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 7)
+        await assertFocusedWindowAfter("focus --dfs-index 0", expected: 1)
+        await assertFocusedWindowAfter("focus --dfs-index 1", expected: 5)
+        await assertFocusedWindowAfter("focus --dfs-index 2", expected: 7)
         assertEquals(await parseCommand("focus --dfs-index 3").cmdOrDie.run(.defaultEnv, .emptyStdin).exitCode.rawValue, 2)
         assertEquals(globalFocus.windowOrNil?.windowId, 7)
 
         // --window-id still focuses tombstones
-        await parseCommand("focus --window-id 2").cmdOrDie.run(.defaultEnv, .emptyStdin)
-        assertEquals(globalFocus.windowOrNil?.windowId, 2)
+        await assertFocusedWindowAfter("focus --window-id 2", expected: 2)
     }
 
     @Test func testFocusDfsRelativeWrapping() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        makeFocusedRootWindows([1, 2], focus: 1)
 
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
 

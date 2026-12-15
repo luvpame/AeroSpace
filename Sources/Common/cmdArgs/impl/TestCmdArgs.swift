@@ -1,6 +1,6 @@
 public struct TestCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    public init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
+    public init() {}
     public static let parser: CmdParser<Self> = .init(
         kind: .test,
         help: test_help_generated,
@@ -13,7 +13,7 @@ public struct TestCmdArgs: CmdArgs {
         flags: [:],
         posArgs: [
             newMandatoryPosArgParser(\.lhs, parseTestLhs, placeholder: "<lhs>"),
-            newMandatoryPosArgParser(\.infixOperator, parseTestInfixOperator, placeholder: "<operator>"),
+            newMandatoryPosArgParser(\.infixOperator, parseEnumPosArg, placeholder: "<operator>"),
             newMandatoryPosArgParser(\.rhs, parseTestRhs, placeholder: "<rhs>"),
         ],
     )
@@ -44,12 +44,8 @@ func parseTestLhs(_ input: PosArgParserInput) -> ParsedCliArgs<FormatVar> {
     return .init(result, advanceBy: 1)
 }
 
-func parseTestInfixOperator(_ input: PosArgParserInput) -> ParsedCliArgs<InfixOperator> {
-    .init(parseEnum(input.arg, InfixOperator.self), advanceBy: 1)
-}
-
 func parseTestCmdArgs(_ args: StrArrSlice) -> ParsedCmd<TestCmdArgs> {
-    return parseSpecificCmdArgs(TestCmdArgs(rawArgs: args), args)
+    return parseSpecificCmdArgs(TestCmdArgs(), args)
 }
 
 public enum InfixOperator: String, CaseIterable, Equatable, Sendable {

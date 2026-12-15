@@ -3,7 +3,6 @@ import Common
 
 struct TriggerBindingCommand: Command {
     let args: TriggerBindingCmdArgs
-    /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> Int32ExitCode {
         return if let mode = config.modes[args.mode] {

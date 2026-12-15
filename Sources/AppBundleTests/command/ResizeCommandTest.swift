@@ -27,57 +27,33 @@ struct ResizeCommandTest {
     }
 
     @Test func testWidthAdd_growsTargetShrinksSiblings() async {
-        var window1: Window!
-        var window2: Window!
-        var window3: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
-            window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
-            window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
-        }
-        _ = window1.focusWindow()
+        let windows = makeWeightedRootWindows([1, 2, 3], weight: 4, focus: 1)
 
         await parseCommand("resize width +2").cmdOrDie.run(.defaultEnv, .emptyStdin)
         // diff = +2, childDiff = 2 / (3 - 1) = 1
-        assertEquals(window1.hWeight, 6)
-        assertEquals(window2.hWeight, 3)
-        assertEquals(window3.hWeight, 3)
+        assertEquals(windows[0].hWeight, 6)
+        assertEquals(windows[1].hWeight, 3)
+        assertEquals(windows[2].hWeight, 3)
     }
 
     @Test func testWidthSubtract_shrinksTargetGrowsSiblings() async {
-        var window1: Window!
-        var window2: Window!
-        var window3: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
-            window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
-            window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
-        }
-        _ = window1.focusWindow()
+        let windows = makeWeightedRootWindows([1, 2, 3], weight: 4, focus: 1)
 
         await parseCommand("resize width -2").cmdOrDie.run(.defaultEnv, .emptyStdin)
         // diff = -2, childDiff = -1
-        assertEquals(window1.hWeight, 2)
-        assertEquals(window2.hWeight, 5)
-        assertEquals(window3.hWeight, 5)
+        assertEquals(windows[0].hWeight, 2)
+        assertEquals(windows[1].hWeight, 5)
+        assertEquals(windows[2].hWeight, 5)
     }
 
     @Test func testWidthSet_diffIsAbsoluteMinusCurrent() async {
-        var window1: Window!
-        var window2: Window!
-        var window3: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
-            window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
-            window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
-        }
-        _ = window1.focusWindow()
+        let windows = makeWeightedRootWindows([1, 2, 3], weight: 4, focus: 1)
 
         await parseCommand("resize width 6").cmdOrDie.run(.defaultEnv, .emptyStdin)
         // diff = 6 - 4 = 2, childDiff = 1
-        assertEquals(window1.hWeight, 6)
-        assertEquals(window2.hWeight, 3)
-        assertEquals(window3.hWeight, 3)
+        assertEquals(windows[0].hWeight, 6)
+        assertEquals(windows[1].hWeight, 3)
+        assertEquals(windows[2].hWeight, 3)
     }
 
     @Test func testWidthAdd_skipsTombstones() async {
@@ -213,10 +189,7 @@ struct ResizeCommandTest {
 
     @Test func testHeight_noVerticalAncestor_returnsFail() async {
         // Root is horizontal; with no vertical container present, height has nothing to resize.
-        Workspace.get(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-        }
+        makeFocusedRootWindows([1, 2], focus: 1)
 
         let result = await parseCommand("resize height +2").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)

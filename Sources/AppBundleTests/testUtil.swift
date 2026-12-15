@@ -72,6 +72,44 @@ func setUpWorkspacesForTests() {
     global_layoutForNextDetectedWindow = nil
 }
 
+@discardableResult
+@MainActor
+func makeFocusedWindows(
+    in parent: TilingContainer,
+    _ ids: [OpaqueWindowId],
+    focus focusedId: OpaqueWindowId,
+    sourceLocation: SourceLocation = #_sourceLocation,
+) -> TilingContainer {
+    check(ids.contains(focusedId))
+    for id in ids {
+        let window = TestWindow.new(id: id, parent: parent)
+        if id == focusedId {
+            assertEquals(window.focusWindow(), true, sourceLocation: sourceLocation)
+        }
+    }
+    return parent
+}
+
+@discardableResult
+@MainActor
+func makeFocusedRootWindows(
+    _ ids: [OpaqueWindowId],
+    focus focusedId: OpaqueWindowId,
+    sourceLocation: SourceLocation = #_sourceLocation,
+) -> TilingContainer {
+    makeFocusedWindows(in: Workspace.get(byName: name).rootTilingContainer, ids, focus: focusedId, sourceLocation: sourceLocation)
+}
+
+@MainActor
+func makeWeightedRootWindows(_ ids: [OpaqueWindowId], weight: CGFloat, focus focusedId: OpaqueWindowId) -> [TestWindow] {
+    let parent = Workspace.get(byName: name).rootTilingContainer
+    let windows = ids.map { TestWindow.new(id: $0, parent: parent, adaptiveWeight: weight) }
+    if let focused = ids.firstIndex(of: focusedId) {
+        _ = windows[focused].focusWindow()
+    }
+    return windows
+}
+
 extension ParsedCmd {
     var errorOrNil: String? {
         return switch self {
@@ -95,7 +133,7 @@ func testParseCommandFail(_ command: String, msg expectedMsg: String, exitCode e
 
 extension WorkspaceCmdArgs {
     init(target: WorkspaceTarget, autoBackAndForth: Bool? = nil, wrapAround: Bool? = nil) {
-        self = WorkspaceCmdArgs(rawArgs: [])
+        self = WorkspaceCmdArgs()
         self.target = .initialized(target)
         self._autoBackAndForth = autoBackAndForth
         self._wrapAround = wrapAround
@@ -104,13 +142,13 @@ extension WorkspaceCmdArgs {
 
 extension MoveNodeToWorkspaceCmdArgs {
     init(target: WorkspaceTarget, wrapAround: Bool? = nil) {
-        self = MoveNodeToWorkspaceCmdArgs(rawArgs: [])
+        self = MoveNodeToWorkspaceCmdArgs()
         self.target = .initialized(target)
         self._wrapAround = wrapAround
     }
 
     init(workspace: String) {
-        self = MoveNodeToWorkspaceCmdArgs(rawArgs: [])
+        self = MoveNodeToWorkspaceCmdArgs()
         self.target = .initialized(.direct(.parse(workspace).getOrDie()))
     }
 }

@@ -4,7 +4,7 @@ let onitor = "<monitor>"
 let _monitors = "\(onitor)..."
 
 public struct ListWorkspacesCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .listWorkspaces,
         help: list_workspaces_help_generated,
@@ -51,7 +51,7 @@ extension ListWorkspacesCmdArgs {
 }
 
 func parseListWorkspacesCmdArgs(_ args: StrArrSlice) -> ParsedCmd<ListWorkspacesCmdArgs> {
-    parseSpecificCmdArgs(ListWorkspacesCmdArgs(commonState: .init(args)), args)
+    parseSpecificCmdArgs(ListWorkspacesCmdArgs(), args)
         .filter("Mandatory option is not specified (--all|--focused|--monitor)") { raw in
             raw.all || raw.focused || !raw.filteringFlags.onMonitors.isEmpty
         }

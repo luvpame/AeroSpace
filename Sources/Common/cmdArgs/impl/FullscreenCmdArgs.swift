@@ -1,6 +1,5 @@
 public struct FullscreenCmdArgs: CmdArgs {
-    /*conforms*/ public var commonState: CmdArgsCommonState
-    fileprivate init(rawArgs: StrArrSlice) { self.commonState = .init(rawArgs) }
+    /*conforms*/ public var commonState: CmdArgsCommonState = .init()
     public static let parser: CmdParser<Self> = .init(
         kind: .fullscreen,
         help: fullscreen_help_generated,
@@ -18,7 +17,7 @@ public struct FullscreenCmdArgs: CmdArgs {
 }
 
 func parseFullscreenCmdArgs(_ args: StrArrSlice) -> ParsedCmd<FullscreenCmdArgs> {
-    parseSpecificCmdArgs(FullscreenCmdArgs(rawArgs: args), args)
+    parseSpecificCmdArgs(FullscreenCmdArgs(), args)
         .filterNot("--no-outer-gaps is incompatible with 'off' argument") { $0.toggle == .off && $0.noOuterGaps }
         .filter("--fail-if-noop requires 'on' or 'off' argument") { $0.failIfNoop.implies($0.toggle == .on || $0.toggle == .off) }
 }
