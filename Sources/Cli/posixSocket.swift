@@ -21,11 +21,15 @@ final class PosixUnixSocket {
         case customError(String)
     }
 
+    private static func errnoDescription(_ code: Int32) -> String {
+        unsafe String(cString: strerror(code))
+    }
+
     /// Connect to the server socket and perform the protocol version handshake.
     static func connect(path: String) -> Result<PosixUnixSocket, ConnectError> {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else {
-            return .failure(.connectFailed("socket() failed: \(String(cString: strerror(errno)))"))
+            return .failure(.connectFailed("socket() failed: \(Self.errnoDescription(errno))"))
         }
         var addr = sockaddr_un()
         addr.sun_family = sa_family_t(AF_UNIX)
@@ -35,18 +39,18 @@ final class PosixUnixSocket {
             return .failure(.customError("Socket path is too long"))
         }
         withUnsafeMutableBytes(of: &addr.sun_path) { ptr in
-            for (i, b) in pathBytes.enumerated() { ptr[i] = b }
+            for (i, b) in pathBytes.enumerated() { unsafe ptr[i] = b }
         }
         let len = socklen_t(MemoryLayout<sockaddr_un>.size)
         let connectResult = withUnsafePointer(to: &addr) { ptr in
-            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sp in
-                Darwin.connect(fd, sp, len)
+            unsafe ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sp in
+                unsafe Darwin.connect(fd, sp, len)
             }
         }
         guard connectResult == 0 else {
             let err = errno
             close(fd)
-            return .failure(.connectFailed("connect() failed: \(String(cString: strerror(err)))"))
+            return .failure(.connectFailed("connect() failed: \(Self.errnoDescription(err))"))
         }
         let socket = PosixUnixSocket(fd: fd)
 
@@ -106,13 +110,14 @@ final class PosixUnixSocket {
     }
 
     private func writeAll(_ data: Data) -> Result<(), String> {
-        data.withUnsafeBytes { ptr in
+        let bytes = [UInt8](data)
+        return bytes.withUnsafeBufferPointer { ptr in
             var offset = 0
             while offset < ptr.count {
-                let n = Darwin.write(fd, ptr.baseAddress! + offset, ptr.count - offset)
+                let n = unsafe Darwin.write(fd, ptr.baseAddress! + offset, ptr.count - offset)
                 if n < 0 && errno == EINTR { continue }
                 if n <= 0 {
-                    return .failure("write() failed: \(String(cString: strerror(errno)))")
+                    return .failure("write() failed: \(Self.errnoDescription(errno))")
                 }
                 offset += n
             }
@@ -124,10 +129,10 @@ final class PosixUnixSocket {
         var data = Data(capacity: size)
         var buf = [UInt8](repeating: 0, count: max(size, 1))
         while data.count < size {
-            let n = Darwin.read(fd, &buf, size - data.count)
+            let n = unsafe Darwin.read(fd, &buf, size - data.count)
             if n < 0 && errno == EINTR { continue }
             if n <= 0 {
-                return .failure("read() failed: \(String(cString: strerror(errno)))")
+                return .failure("read() failed: \(Self.errnoDescription(errno))")
             }
             data.append(contentsOf: buf[0..<n])
         }

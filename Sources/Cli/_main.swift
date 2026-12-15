@@ -109,7 +109,6 @@ struct Main {
         // Handle subscribe command specially
         if parsedArgs is SubscribeCmdArgs {
             runSubscribe(connection, args, windowId: windowId, workspace: workspace, failExitCode: parsedArgs.failExitCode)
-            exit(EXIT_CODE_ZERO) // Should not reach here
         }
 
         let ans = run(connection, args, stdin: stdin, windowId: windowId, workspace: workspace, failExitCode: failExitCode)
