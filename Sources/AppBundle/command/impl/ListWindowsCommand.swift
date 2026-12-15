@@ -3,6 +3,7 @@ import Common
 
 struct ListWindowsCommand: Command {
     let args: ListWindowsCmdArgs
+    /*conforms*/ let trailingReconciliation: TrailingReconciliationRequirement = .notRequired
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
         let focus = globalFocus

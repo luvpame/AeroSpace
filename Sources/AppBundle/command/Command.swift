@@ -10,10 +10,24 @@ protocol Command: AeroAny, Equatable, Sendable {
 
     /// We should reset closedWindowsCache when the command can potentially change the tree
     var shouldResetClosedWindowsCache: Bool { get }
+
+    /// Whether the command must be followed by a trailing heavy refresh scan that reconciles
+    /// the model with the AX world. Read-only query commands can opt out because they don't
+    /// mutate the tree or the window state. Opting out never drops a scan that was already
+    /// pending; it only avoids scheduling a *new* one.
+    var trailingReconciliation: TrailingReconciliationRequirement { get }
+}
+
+enum TrailingReconciliationRequirement {
+    /// Conservative default: the command may mutate state, so a trailing reconciliation scan is needed.
+    case required
+    /// The command is a read-only query; no trailing scan is needed on its behalf.
+    case notRequired
 }
 
 extension Command {
     var shouldResetClosedWindowsCache: Bool { false }
+    var trailingReconciliation: TrailingReconciliationRequirement { .required }
 }
 
 extension Command {

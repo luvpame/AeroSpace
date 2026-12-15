@@ -3,6 +3,7 @@ import Common
 
 struct ListWorkspacesCommand: Command {
     let args: ListWorkspacesCmdArgs
+    /*conforms*/ let trailingReconciliation: TrailingReconciliationRequirement = .notRequired
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         var result: [Workspace] = Workspace.all

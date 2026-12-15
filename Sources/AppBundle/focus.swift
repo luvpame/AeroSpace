@@ -123,10 +123,28 @@ extension Workspace {
 @MainActor var prevFocus: LiveFocus? { _prevFocus?.live.takeIf { $0 != globalFocus } }
 
 @MainActor private var onFocusChangedRecursionGuard = false
+
+/// Monotone counter of focus-changed user callback executions (on-focus-changed,
+/// on-focused-monitor-changed, exec-on-workspace-change). Those callbacks execute arbitrary
+/// user commands that may mutate windows or the world, so a light session in whose span the
+/// counter advanced can't skip its trailing reconciliation scan.
+///
+/// A counter rather than a reset boolean because light sessions can interleave at await points:
+/// a boolean reset by one session could erase another session's pending observation. A counter
+/// only ever advances, so each session simply compares start and end values. A session may
+/// observe counter advancement caused by a concurrent session's callbacks and over-scan as a
+/// result; that is the conservative direction.
+///
+/// This is a counter rather than per-call results because refreshModel also runs *inside*
+/// opaque command bodies (Shell.run invokes it per command), where runLightSession can't
+/// thread the result back out.
+@MainActor private(set) var focusChangeUserCallbacksRunCount: UInt64 = 0
+
 // Should be called in refreshSession
-@MainActor func checkOnFocusChangedCallbacks_nonCancellable() async {
+// Returns true if a focus/workspace/monitor change was observed and its callback path ran.
+@MainActor @discardableResult func checkOnFocusChangedCallbacks_nonCancellable() async -> Bool {
     if refreshSessionEvent?.isStartup == true {
-        return
+        return false
     }
     let focus = globalFocus
     let frozenFocus = focus.frozen
@@ -146,7 +164,11 @@ extension Workspace {
     }
     _lastKnownFocus = frozenFocus
 
-    if onFocusChangedRecursionGuard { return }
+    if onFocusChangedRecursionGuard { return false }
+    // Even when nothing changed, the observed state was already accounted for. When something
+    // changed, the callback path runs user-configured commands that may mutate the world.
+    let changeObserved = hasFocusChanged || hasFocusedWorkspaceChanged || hasFocusedMonitorChanged
+    if changeObserved { focusChangeUserCallbacksRunCount += 1 }
     onFocusChangedRecursionGuard = true
     defer { onFocusChangedRecursionGuard = false }
     if hasFocusChanged {
@@ -158,6 +180,7 @@ extension Workspace {
     if hasFocusedMonitorChanged {
         _ = await onFocusedMonitorChanged(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, focus)
     }
+    return changeObserved
 }
 
 @MainActor func onFocusedMonitorChanged(_ env: CmdEnv, _ io: CmdIo, _ focus: LiveFocus) async -> Int32ExitCode {
