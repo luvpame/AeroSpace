@@ -48,7 +48,11 @@ final class WorkspaceBarController {
             let visibleWorkspaceName = globalUnsortedMonitorInfos
                 .first { $0.monitorAppKitNsScreenScreensId == index + 1 }?
                 .visibleWorkspace.name
-            let items: [WorkspaceBarItem] = Workspace.all.map { workspace in
+            // Group workspaces by the monitor they belong to, in monitor order.
+            // Every workspace always belongs to exactly one monitor in AeroSpace's model
+            let sortedMonitors = globalSortedMonitorInfos
+            var sections: [[WorkspaceBarItem]] = sortedMonitors.map { _ in [] }
+            for workspace in Workspace.all {
                 var bundleIds: [String] = []
                 for window in workspace.allLeafWindowsRecursive {
                     if let bundleId = window.app.rawAppBundleId, !bundleIds.contains(bundleId) {
@@ -56,21 +60,25 @@ final class WorkspaceBarController {
                     }
                 }
                 let isFocused = workspace == focus.workspace
-                return WorkspaceBarItem(
+                let item = WorkspaceBarItem(
                     name: workspace.name,
                     isFocused: isFocused,
                     isVisibleOnThisMonitor: !isFocused && workspace.name == visibleWorkspaceName,
                     isEffectivelyEmpty: workspace.isEffectivelyEmpty,
                     icons: bar.showAppIcons ? bundleIds.map { iconOrNil(bundleId: $0) ?? fallbackIcon() } : [],
                 )
+                let monitorOrigin = workspace.workspaceMonitorInfo.rect.topLeftCorner
+                let sectionIndex = sortedMonitors.firstIndex { $0.rect.topLeftCorner == monitorOrigin } ?? 0
+                sections[sectionIndex].append(item)
             }
+            sections = sections.filter { !$0.isEmpty }
             // Not bundles[index, default:], which doesn't store the default when read
             let bundle = bundles[index] ?? {
                 let created = WorkspaceBarPanelBundle()
                 bundles[index] = created
                 return created
             }()
-            let view = WorkspaceBarView(items: items, height: height, vertical: vertical) { name in
+            let view = WorkspaceBarView(sections: sections, height: height, vertical: vertical) { name in
                 guard let token: RunSessionGuard = .isServerEnabled else { return }
                 Task.startUnstructured {
                     try await runLightSession(.workspaceBar, token) {
@@ -164,7 +172,7 @@ struct WorkspaceBarItem {
 }
 
 struct WorkspaceBarView: View {
-    let items: [WorkspaceBarItem]
+    let sections: [[WorkspaceBarItem]]
     let height: CGFloat
     let vertical: Bool
     let onSelect: (String) -> Void
@@ -208,8 +216,23 @@ struct WorkspaceBarView: View {
 
     @ViewBuilder
     private func segments(axis: Axis) -> some View {
-        ForEach(items, id: \.name) { item in
-            segment(item: item, axis: axis)
+        // Wider spacing between monitor sections than between workspaces inside one
+        ForEach(0 ..< sections.count, id: \.self) { sectionIndex in
+            if axis == .vertical {
+                VStack(spacing: 4) {
+                    ForEach(sections[sectionIndex], id: \.name) { item in
+                        segment(item: item, axis: axis)
+                    }
+                }
+                .padding(.bottom, sectionIndex < sections.count - 1 ? 10 : 0)
+            } else {
+                HStack(spacing: 4) {
+                    ForEach(sections[sectionIndex], id: \.name) { item in
+                        segment(item: item, axis: axis)
+                    }
+                }
+                .padding(.trailing, sectionIndex < sections.count - 1 ? 10 : 0)
+            }
         }
     }
 
