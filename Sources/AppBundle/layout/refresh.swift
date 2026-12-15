@@ -5,11 +5,15 @@ import Common
 private var activeRefreshTask: Task<(), any Error>? = nil
 
 @MainActor
+private var reconciliationEpochs = ReconciliationEpochs()
+
+@MainActor
 func scheduleCancellableCompleteRefreshSession(
     _ event: RefreshSessionEvent,
     optimisticallyPreLayoutWorkspaces: Bool = false,
 ) {
     activeRefreshTask?.cancel()
+    let epoch = reconciliationEpochs.scheduleScan()
     let prev = activeRefreshTask
     activeRefreshTask = Task.startUnstructured { @MainActor in
         _ = await prev?.result
@@ -18,6 +22,7 @@ func scheduleCancellableCompleteRefreshSession(
             event,
             assumeCancellable: true,
             optimisticallyPreLayoutWorkspaces: optimisticallyPreLayoutWorkspaces,
+            scanEpoch: epoch,
         )
     }
 }
@@ -28,10 +33,17 @@ func runHeavyCompleteRefreshSession(
     assumeCancellable: Bool,
     layoutWorkspaces shouldLayoutWorkspaces: Bool = true,
     optimisticallyPreLayoutWorkspaces: Bool = false,
+    scanEpoch: Int? = nil,
 ) async {
     let state = signposter.beginInterval(#function, "event: \(event) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
     defer { signposter.endInterval(#function, state) }
-    if !TrayMenuModel.shared.isEnabled { return }
+    if !TrayMenuModel.shared.isEnabled {
+        // Scanning is disabled, so nothing was or will be reconciled for this scan.
+        // Complete the epoch rather than leaving it permanently pending; when the server is
+        // enabled again, startup/enable scheduling allocates a fresh epoch.
+        if let scanEpoch { reconciliationEpochs.markScanCompleted(epoch: scanEpoch) }
+        return
+    }
     let res = await Result {
         try await $refreshSessionEvent.withValue(event) {
             let nativeFocused = try await getNativeFocusedWindow(.cancellable)
@@ -51,7 +63,10 @@ func runHeavyCompleteRefreshSession(
         }
     }
     switch res {
-        case .success(()): break
+        case .success(()):
+            // Only a successfully completed scan may complete its epoch. A canceled scan reconciled
+            // nothing, so its epoch stays pending and forces a replacement scan to be scheduled.
+            if let scanEpoch { reconciliationEpochs.markScanCompleted(epoch: scanEpoch) }
         case .failure(let err as CancellationError): check(assumeCancellable, "Non cancellable refresh session was canceled: \(err) (\(type(of: err)))")
         case .failure(let err): die("Illegal error: \(err)")
     }
@@ -66,6 +81,10 @@ func runLightSession<T>(
     let state = signposter.beginInterval(#function, "event: \(event) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
     defer { signposter.endInterval(#function, state) }
     activeRefreshTask?.cancel() // Give priority to runSession
+    defer {
+        // Defer, so that even a throwing command body doesn't skip the replacement scan.
+        if !event.isFocusFollowsMouse { scheduleCancellableCompleteRefreshSession(event) }
+    }
     return try await $refreshSessionEvent.withValue(event) {
         let nativeFocused = try await getNativeFocusedWindow(.cancellable)
         if let nativeFocused { try await debugWindowsIfRecording(nativeFocused, .cancellable) }
@@ -84,7 +103,6 @@ func runLightSession<T>(
         if focusBefore != focusAfter {
             focusAfter?.nativeFocus() // syncFocusToMacOs
         }
-        if !event.isFocusFollowsMouse { scheduleCancellableCompleteRefreshSession(event) }
         return result
     }
 }
