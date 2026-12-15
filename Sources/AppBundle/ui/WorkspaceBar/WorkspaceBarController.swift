@@ -164,6 +164,8 @@ final class WorkspaceBarPanel: NSPanel {
         self.isOpaque = false
         self.backgroundColor = .clear
         self.ignoresMouseEvents = false
+        // Needed for hover effects. Windows don't receive mouse-moved events by default
+        self.acceptsMouseMovedEvents = true
     }
 }
 
@@ -257,6 +259,26 @@ struct WorkspaceBarView: View {
 
     @ViewBuilder
     private func segment(item: WorkspaceBarItem, axis: Axis) -> some View {
+        WorkspaceBarSegment(
+            item: item,
+            axis: axis,
+            iconSize: iconSize,
+            focusPillNamespace: focusPillNamespace,
+            onSelect: onSelect,
+        )
+    }
+}
+
+private struct WorkspaceBarSegment: View {
+    let item: WorkspaceBarItem
+    let axis: Axis
+    let iconSize: CGFloat
+    let focusPillNamespace: Namespace.ID
+    let onSelect: (String) -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
         let content = if axis == .vertical {
             AnyLayout(VStackLayout(spacing: 2))
         } else {
@@ -280,14 +302,24 @@ struct WorkspaceBarView: View {
         .background {
             if item.isFocused {
                 Capsule()
-                    .fill(Color.accentColor.opacity(0.5))
+                    .fill(Color.accentColor.opacity(isHovering ? 0.7 : 0.5))
                     .matchedGeometryEffect(id: "focusPill", in: focusPillNamespace)
             } else {
                 Capsule()
-                    .fill(item.isVisibleOnThisMonitor ? Color.white.opacity(0.45) : Color.gray.opacity(0.3))
+                    .fill(
+                        item.isVisibleOnThisMonitor
+                            ? Color.white.opacity(isHovering ? 0.65 : 0.45)
+                            : Color.gray.opacity(isHovering ? 0.55 : 0.3),
+                    )
             }
         }
+        // scaleEffect is visual only and doesn't disturb the strip layout
+        .scaleEffect(isHovering ? 1.08 : 1)
+        .animation(.spring(duration: 0.2), value: isHovering)
         .contentShape(Capsule())
+        .onHover { hovering in
+            isHovering = hovering
+        }
         .onTapGesture {
             onSelect(item.name)
         }
