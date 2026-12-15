@@ -77,6 +77,7 @@ public enum RefreshSessionEvent: Sendable, CustomStringConvertible {
     case globalObserver(String)
     case globalObserverLeftMouseUp
     case menuBarButton
+    case workspaceBar
     case hotkeyBinding
     case startup
     case socketServer(any CmdArgs)
@@ -100,6 +101,7 @@ public enum RefreshSessionEvent: Sendable, CustomStringConvertible {
             case .globalObserverLeftMouseUp: "globalObserverLeftMouseUp"
             case .hotkeyBinding: "hotkeyBinding"
             case .menuBarButton: "menuBarButton"
+            case .workspaceBar: "workspaceBar"
             case .resetManipulatedWithMouse: "resetManipulatedWithMouse"
             case .socketServer(let args): "socketServer: \(args)"
             case .startup: "startup"

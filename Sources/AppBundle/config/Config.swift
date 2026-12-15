@@ -58,6 +58,8 @@ struct Config: Withable {
     var onFocusedMonitorChanged: Shell<any Command> = .empty
 
     var gaps: Gaps = .zero
+    var border: BorderConfig = BorderConfig()
+    var workspaceBar: WorkspaceBarConfig = WorkspaceBarConfig()
     var workspaceToMonitorForceAssignment: [String: [MonitorDescription]] = [:]
     var modes: [String: Mode] = [:]
     var onWindowDetected: [WindowDetectedCallback] = []
@@ -66,6 +68,28 @@ struct Config: Withable {
 
 struct FocusFollowsMouse: Withable {
     var enabled: Bool = false
+}
+
+struct BorderConfig: Withable {
+    var enable: Bool = false
+    var width: Int = 2
+    var color: String = "0xffb8bb26"
+    var cornerRadius: Int = 10
+}
+
+struct WorkspaceBarConfig: Withable {
+    var enable: Bool = false
+    var position: WorkspaceBarPosition = .top
+    var height: Int = 32
+    var showAppIcons: Bool = true
+    // Bar-relative margins in points. For left|right positions:
+    // margin-left is the space on the left side of the bar, margin-right on its right side
+    var marginLeft: Int = 5
+    var marginRight: Int = 5
+}
+
+enum WorkspaceBarPosition: String {
+    case top, bottom, left, right
 }
 
 enum ConfigVersion: Int, Comparable, CaseIterable, Sendable, CustomStringConvertible {

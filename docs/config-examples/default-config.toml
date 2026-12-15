@@ -80,6 +80,36 @@ gaps.outer.bottom =     0
 gaps.outer.top =        0
 gaps.outer.right =      0
 
+# Border around the focused window (luvpame fork feature)
+# The border is drawn outside the window frame, wrapping it
+# Possible values for color: hex string, RRGGBB (6 digits) or AARRGGBB (8 digits, with alpha). 0x/# prefixes are optional
+# corner-radius is the window's own corner radius in points. The border hugs it concentrically.
+# macOS 27 windows are about 10. Windows with big toolbars can be rounder
+# Fallback values (if you omit the keys): enable = false, width = 2, color = "0xffb8bb26", corner-radius = 10
+[border]
+enable = false
+width = 2
+color = "0xffb8bb26"
+corner-radius = 10
+
+# Persistent floating bar with workspaces and their app icons (luvpame fork feature)
+# The bar is centered horizontally on the main monitor
+# Clicking a workspace segment focuses the workspace
+# Possible values for position: top|bottom|left|right
+# top embeds the bar into the menu bar. left|right are vertical strips centered on the screen edge
+# On notch screens the notch occupies the top center, so prefer left|right|bottom there
+# margin-left|right are bar-relative margins in points for left|right positions.
+# For position = "left": margin-left is the space between the screen edge and the bar,
+# margin-right between the bar and the windows. Mirrored for position = "right"
+# Fallback values (if you omit the keys): enable = false, position = "top", height = 32, show-app-icons = true, margin-left = 5, margin-right = 5
+[workspace-bar]
+enable = false
+position = "top"
+height = 32
+show-app-icons = true
+margin-left = 5
+margin-right = 5
+
 # 'main' binding mode declaration
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
 # 'main' binding mode must be always presented
