@@ -1,7 +1,6 @@
 import Common
 import Darwin
 import Foundation
-import Network
 
 let usage =
     """
@@ -13,7 +12,7 @@ let usage =
 
 @main
 struct Main {
-    static func main() async {
+    static func main() {
         unsafe _isUnitTest = false
         let args = CommandLine.arguments.slice(1...) ?? []
 
@@ -25,16 +24,15 @@ struct Main {
         }
 
         if args.first == "--version" || args.first == "-v" {
-            let connection = NWConnection(to: NWEndpoint.unix(path: socketPath), using: .tcp)
-            let serverVersionAndHash: String?
-            switch await connection.initConnection().error {
-                case nil:
-                    let ans = await run(connection, [], stdin: "", windowId: nil, workspace: nil, failExitCode: EXIT_CODE_TWO)
+            var serverVersionAndHash: String? = nil
+            switch PosixUnixSocket.connect(path: socketPath) {
+                case .success(let connection):
+                    let ans = run(connection, [], stdin: "", windowId: nil, workspace: nil, failExitCode: EXIT_CODE_TWO)
                     serverVersionAndHash = ans.serverVersionAndHash
-                case .nwError(let e):
-                    eprint(e.localizedDescription)
+                case .failure(.connectFailed(let e)):
+                    eprint(e)
                     serverVersionAndHash = nil
-                case .customError(let msg):
+                case .failure(.customError(let msg)):
                     exit(EXIT_CODE_TWO, err: msg)
             }
             print(
@@ -68,14 +66,13 @@ struct Main {
 
         let failExitCode = parsedArgs.failExitCode
 
-        let connection = NWConnection(to: NWEndpoint.unix(path: socketPath), using: .tcp)
-
-        switch await connection.initConnection().error {
-            case nil: break
-            case .customError(let msg):
+        let connection: PosixUnixSocket
+        switch PosixUnixSocket.connect(path: socketPath) {
+            case .success(let conn): connection = conn
+            case .failure(.connectFailed(let e)):
+                exit(failExitCode, err: "Can't connect to AeroSpace server. Is AeroSpace.app running?\n\(e)")
+            case .failure(.customError(let msg)):
                 exit(failExitCode, err: msg)
-            case .nwError(let e):
-                exit(failExitCode, err: "Can't connect to AeroSpace server. Is AeroSpace.app running?\n\(e.localizedDescription)")
         }
 
         var stdin = ""
@@ -111,11 +108,11 @@ struct Main {
 
         // Handle subscribe command specially
         if parsedArgs is SubscribeCmdArgs {
-            await runSubscribe(connection, args, windowId: windowId, workspace: workspace, failExitCode: parsedArgs.failExitCode)
+            runSubscribe(connection, args, windowId: windowId, workspace: workspace, failExitCode: parsedArgs.failExitCode)
             exit(EXIT_CODE_ZERO) // Should not reach here
         }
 
-        let ans = await run(connection, args, stdin: stdin, windowId: windowId, workspace: workspace, failExitCode: failExitCode)
+        let ans = run(connection, args, stdin: stdin, windowId: windowId, workspace: workspace, failExitCode: failExitCode)
 
         if !ans.stdout.isEmpty { print(ans.stdout) }
         if !ans.stderr.isEmpty { eprint(ans.stderr) }
@@ -125,7 +122,7 @@ struct Main {
                 Warning: AeroSpace client/server versions don't match
                   - aerospace CLI client version: \(cliClientVersionAndHash)
                   - AeroSpace.app server version: \(ans.serverVersionAndHash)
-                  Possible fixes:
+                Possible fixes:
                   - Restart AeroSpace.app (server restart is required after each update)
                   - Reinstall and restart AeroSpace (corrupted installation)
                 """,
@@ -135,32 +132,31 @@ struct Main {
     }
 }
 
-func runSubscribe(_ connection: NWConnection, _ args: StrArrSlice, windowId: OpaqueWindowId?, workspace: String?, failExitCode: Int32) async {
-    if let e = await connection.writeAtomic(ClientRequest(args: args.toArray(), stdin: "", windowId: windowId, workspace: workspace)).error {
+func runSubscribe(_ connection: PosixUnixSocket, _ args: StrArrSlice, windowId: OpaqueWindowId?, workspace: String?, failExitCode: Int32) -> Never {
+    if let e = connection.writeAtomic(ClientRequest(args: args.toArray(), stdin: "", windowId: windowId, workspace: workspace)).error {
         exit(failExitCode, err: "Failed to write to server socket: \(e)")
     }
 
     while true {
-        switch await connection.readNonAtomic() {
-            case .success(let data):
-                if let str = String(data: data, encoding: .utf8) {
-                    print(str)
-                    unsafe fflush(stdout)
-                } else {
-                    exit(failExitCode, err: "Can't convert bytes to utf8 String")
-                }
-            case .failure(let e):
-                exit(failExitCode, err: "runSubscribe error: \(e)")
+        if let data = connection.readAtomicMessage() {
+            if let str = String(data: data, encoding: .utf8) {
+                print(str)
+                unsafe fflush(stdout)
+            } else {
+                exit(failExitCode, err: "Can't convert bytes to utf8 String")
+            }
+        } else {
+            exit(failExitCode, err: "runSubscribe error: server closed the connection")
         }
     }
 }
 
-func run(_ connection: NWConnection, _ args: StrArrSlice, stdin: String, windowId: OpaqueWindowId?, workspace: String?, failExitCode: Int32) async -> ServerAnswer {
-    if let e = await connection.writeAtomic(ClientRequest(args: args.toArray(), stdin: stdin, windowId: windowId, workspace: workspace)).error {
+func run(_ connection: PosixUnixSocket, _ args: StrArrSlice, stdin: String, windowId: OpaqueWindowId?, workspace: String?, failExitCode: Int32) -> ServerAnswer {
+    if let e = connection.writeAtomic(ClientRequest(args: args.toArray(), stdin: stdin, windowId: windowId, workspace: workspace)).error {
         exit(failExitCode, err: "Failed to write to server socket: \(e)")
     }
 
-    switch await connection.readNonAtomic() {
+    switch connection.readNonAtomic() {
         case .success(let answer):
             return (try? JSONDecoder().decode(ServerAnswer.self, from: answer)) ?? exitT(EXIT_CODE_TWO, err: "Failed to parse server response: \(String(data: answer, encoding: .utf8).prettyDescription)")
         case .failure(let error):
