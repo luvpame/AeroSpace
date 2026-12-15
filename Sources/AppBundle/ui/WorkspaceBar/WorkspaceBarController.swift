@@ -182,20 +182,10 @@ struct WorkspaceBarView: View {
     var body: some View {
         if vertical {
             strip(axis: .vertical)
-                .padding(4)
-                .background(
-                    Capsule()
-                        .fill(Color.gray.opacity(0.8)),
-                )
                 .frame(width: height)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
             strip(axis: .horizontal)
-                .padding(4)
-                .background(
-                    Capsule()
-                        .fill(Color.gray.opacity(0.8)),
-                )
                 .frame(height: height)
                 .fixedSize(horizontal: true, vertical: false)
         }
@@ -204,11 +194,11 @@ struct WorkspaceBarView: View {
     @ViewBuilder
     private func strip(axis: Axis) -> some View {
         if axis == .vertical {
-            VStack(spacing: 4) {
+            VStack(spacing: 10) {
                 segments(axis: axis)
             }
         } else {
-            HStack(spacing: 4) {
+            HStack(spacing: 10) {
                 segments(axis: axis)
             }
         }
@@ -216,7 +206,7 @@ struct WorkspaceBarView: View {
 
     @ViewBuilder
     private func segments(axis: Axis) -> some View {
-        // Wider spacing between monitor sections than between workspaces inside one
+        // Each monitor section is its own capsule, clearly separated from the others
         ForEach(0 ..< sections.count, id: \.self) { sectionIndex in
             if axis == .vertical {
                 VStack(spacing: 4) {
@@ -224,14 +214,22 @@ struct WorkspaceBarView: View {
                         segment(item: item, axis: axis)
                     }
                 }
-                .padding(.bottom, sectionIndex < sections.count - 1 ? 10 : 0)
+                .padding(4)
+                .background(
+                    Capsule()
+                        .fill(Color.gray.opacity(0.8)),
+                )
             } else {
                 HStack(spacing: 4) {
                     ForEach(sections[sectionIndex], id: \.name) { item in
                         segment(item: item, axis: axis)
                     }
                 }
-                .padding(.trailing, sectionIndex < sections.count - 1 ? 10 : 0)
+                .padding(4)
+                .background(
+                    Capsule()
+                        .fill(Color.gray.opacity(0.8)),
+                )
             }
         }
     }
