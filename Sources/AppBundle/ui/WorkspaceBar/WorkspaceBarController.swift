@@ -327,7 +327,7 @@ private struct WorkspaceBarSegment: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: iconSize, height: iconSize)
-                    .transition(.scale(scale: 0.5).combined(with: .opacity))
+                    .transition(.scaleAndFade)
             }
         }
         .padding(axis == .vertical ? .vertical : .horizontal, 8)
@@ -359,7 +359,6 @@ private struct WorkspaceBarSegment: View {
         )
         .contentShape(Capsule())
         .onHover { hovering in
-            print("[bar] segment \(item.name) hover \(hovering)")
             isHovering = hovering
             onHover(hovering ? item.name : nil)
         }

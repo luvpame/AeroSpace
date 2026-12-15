@@ -4,7 +4,7 @@ extension MonitorInfo {
         let topLeft = visibleRect.topLeftCorner
         let gaps = ResolvedGaps(gaps: config.gaps, monitor: self)
         var left = gaps.outer.left.toDouble()
-        var top = gaps.outer.top.toDouble()
+        let top = gaps.outer.top.toDouble()
         var right = gaps.outer.right.toDouble()
         var bottom = gaps.outer.bottom.toDouble()
         // Reserve space for the workspace bar, so that tiled windows don't slide under it.

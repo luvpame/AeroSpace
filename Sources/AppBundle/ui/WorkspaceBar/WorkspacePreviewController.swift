@@ -342,7 +342,7 @@ struct WorkspacePreviewView: View {
                         Image(nsImage: image)
                             .resizable()
                             .interpolation(.high)
-                            .transition(.opacity)
+                            .transition(.fade)
                     } else {
                         // Skeleton until the capture arrives
                         RoundedRectangle(cornerRadius: 3)
