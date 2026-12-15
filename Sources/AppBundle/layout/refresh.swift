@@ -76,14 +76,30 @@ func runHeavyCompleteRefreshSession(
 func runLightSession<T>(
     _ event: RefreshSessionEvent,
     _: RunSessionGuard,
+    trailingReconciliation: TrailingReconciliationRequirement = .required,
     body: @MainActor () async throws -> T,
 ) async throws -> T {
     let state = signposter.beginInterval(#function, "event: \(event) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
     defer { signposter.endInterval(#function, state) }
+    // Capture pending state before canceling: canceling activeRefreshTask cancels a scan that
+    // may still owe us reconciliation, and that pending scan must never be silently dropped.
+    let reconciliationWasPending = reconciliationEpochs.scanIsPending
+    let focusCallbacksRunCountAtStart = focusChangeUserCallbacksRunCount
+    var sessionWroteNativeFocus = false
     activeRefreshTask?.cancel() // Give priority to runSession
     defer {
         // Defer, so that even a throwing command body doesn't skip the replacement scan.
-        if !event.isFocusFollowsMouse { scheduleCancellableCompleteRefreshSession(event) }
+        // The counter covers callback execution anywhere inside this session's span, including
+        // inside opaque command bodies (Shell.run invokes refreshModel per command).
+        let focusUserCallbacksRanInSession = focusChangeUserCallbacksRunCount != focusCallbacksRunCountAtStart
+        if shouldScheduleTrailingReconciliation(
+            isFocusFollowsMouse: event.isFocusFollowsMouse,
+            trailingReconciliation: trailingReconciliation,
+            reconciliationWasPending: reconciliationWasPending,
+            sessionRequiresTrailingReconciliation: sessionWroteNativeFocus || focusUserCallbacksRanInSession,
+        ) {
+            scheduleCancellableCompleteRefreshSession(event)
+        }
     }
     return try await $refreshSessionEvent.withValue(event) {
         let nativeFocused = try await getNativeFocusedWindow(.cancellable)
@@ -101,6 +117,8 @@ func runLightSession<T>(
         SecureInputPanel.shared.refresh()
         if !event.isFocusFollowsMouse { try await layoutWorkspaces() }
         if focusBefore != focusAfter {
+            // A real nativeFocus write: the session changed the world, so it needs reconciliation.
+            sessionWroteNativeFocus = true
             focusAfter?.nativeFocus() // syncFocusToMacOs
         }
         return result
@@ -123,15 +141,29 @@ enum RunSessionGuard: Sendable {
 }
 
 @MainActor
-func refreshModel_nonCancellable() async {
+@discardableResult
+func refreshModel_nonCancellable() async -> Bool {
     if refreshSessionEvent?.isFocusFollowsMouse == true {
-        await checkOnFocusChangedCallbacks_nonCancellable()
+        return await checkOnFocusChangedCallbacks_nonCancellable()
     } else {
         Workspace.garbageCollectUnusedWorkspaces()
         Workspace.forceAssignWorkspaces()
-        await checkOnFocusChangedCallbacks_nonCancellable()
+        let callbacksRan = await checkOnFocusChangedCallbacks_nonCancellable()
         normalizeContainers()
+        return callbacksRan
     }
+}
+
+/// Pure decision procedure for whether a light session must schedule a trailing heavy
+/// reconciliation scan. Extracted for testing.
+func shouldScheduleTrailingReconciliation(
+    isFocusFollowsMouse: Bool,
+    trailingReconciliation: TrailingReconciliationRequirement,
+    reconciliationWasPending: Bool,
+    sessionRequiresTrailingReconciliation: Bool,
+) -> Bool {
+    !isFocusFollowsMouse &&
+        (trailingReconciliation == .required || reconciliationWasPending || sessionRequiresTrailingReconciliation)
 }
 
 @MainActor

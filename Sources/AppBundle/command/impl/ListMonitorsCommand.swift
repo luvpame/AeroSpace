@@ -3,6 +3,7 @@ import Common
 
 struct ListMonitorsCommand: Command {
     let args: ListMonitorsCmdArgs
+    /*conforms*/ let trailingReconciliation: TrailingReconciliationRequirement = .notRequired
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         let focus = globalFocus

@@ -3,6 +3,7 @@ import Common
 
 struct ListAppsCommand: Command {
     let args: ListAppsCmdArgs
+    /*conforms*/ let trailingReconciliation: TrailingReconciliationRequirement = .notRequired
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         var result = Array(MacApp.allAppsMap.values)
