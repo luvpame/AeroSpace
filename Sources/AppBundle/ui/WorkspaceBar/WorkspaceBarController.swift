@@ -83,14 +83,31 @@ final class WorkspaceBarController {
                 bundles[index] = created
                 return created
             }()
-            let view = WorkspaceBarView(sections: sections, height: height, vertical: vertical) { name in
-                guard let token: RunSessionGuard = .isServerEnabled else { return }
-                Task.startUnstructured {
-                    try await runLightSession(.workspaceBar, token) {
-                        _ = Workspace.get(byName: name).focusWorkspace()
+            let panel = bundle.panel
+            let view = WorkspaceBarView(
+                sections: sections,
+                height: height,
+                vertical: vertical,
+                onSelect: { name in
+                    WorkspacePreviewController.shared.hide()
+                    guard let token: RunSessionGuard = .isServerEnabled else { return }
+                    Task.startUnstructured {
+                        try await runLightSession(.workspaceBar, token) {
+                            _ = Workspace.get(byName: name).focusWorkspace()
+                        }
                     }
-                }
-            }
+                },
+                onSegmentFrames: { frames in
+                    WorkspacePreviewController.shared.reportSegmentAnchors(
+                        monitorId: index,
+                        frames: frames,
+                        panelFrame: panel.frame,
+                    )
+                },
+                onHover: { name in
+                    WorkspacePreviewController.shared.hoverChanged(workspaceName: name, monitorId: index)
+                },
+            )
             if let hostingView = bundle.hostingView {
                 hostingView.rootView = view
             } else {
@@ -188,6 +205,10 @@ struct WorkspaceBarView: View {
     let height: CGFloat
     let vertical: Bool
     let onSelect: (String) -> Void
+    let onSegmentFrames: ([String: CGRect]) -> Void
+    let onHover: (String?) -> Void
+
+    static let stripCoordinateSpace = "workspaceBarStrip"
 
     @Namespace private var focusPillNamespace
 
@@ -216,14 +237,17 @@ struct WorkspaceBarView: View {
 
     @ViewBuilder
     private func strip(axis: Axis) -> some View {
-        if axis == .vertical {
-            VStack(spacing: 10) {
-                segments(axis: axis)
-            }
+        let layout = if axis == .vertical {
+            AnyLayout(VStackLayout(spacing: 10))
         } else {
-            HStack(spacing: 10) {
-                segments(axis: axis)
-            }
+            AnyLayout(HStackLayout(spacing: 10))
+        }
+        layout {
+            segments(axis: axis)
+        }
+        .coordinateSpace(name: WorkspaceBarView.stripCoordinateSpace)
+        .onPreferenceChange(WorkspaceBarSegmentFrameKey.self) { frames in
+            onSegmentFrames(frames)
         }
     }
 
@@ -265,7 +289,15 @@ struct WorkspaceBarView: View {
             iconSize: iconSize,
             focusPillNamespace: focusPillNamespace,
             onSelect: onSelect,
+            onHover: onHover,
         )
+    }
+}
+
+struct WorkspaceBarSegmentFrameKey: PreferenceKey {
+    static let defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue()) { _, new in new }
     }
 }
 
@@ -275,6 +307,7 @@ private struct WorkspaceBarSegment: View {
     let iconSize: CGFloat
     let focusPillNamespace: Namespace.ID
     let onSelect: (String) -> Void
+    let onHover: (String?) -> Void
 
     @State private var isHovering = false
 
@@ -316,9 +349,19 @@ private struct WorkspaceBarSegment: View {
         // scaleEffect is visual only and doesn't disturb the strip layout
         .scaleEffect(isHovering ? 1.08 : 1)
         .animation(.spring(duration: 0.2), value: isHovering)
+        .background(
+            GeometryReader { geo in
+                Color.clear.preference(
+                    key: WorkspaceBarSegmentFrameKey.self,
+                    value: [item.name: geo.frame(in: .named(WorkspaceBarView.stripCoordinateSpace))],
+                )
+            },
+        )
         .contentShape(Capsule())
         .onHover { hovering in
+            print("[bar] segment \(item.name) hover \(hovering)")
             isHovering = hovering
+            onHover(hovering ? item.name : nil)
         }
         .onTapGesture {
             onSelect(item.name)
