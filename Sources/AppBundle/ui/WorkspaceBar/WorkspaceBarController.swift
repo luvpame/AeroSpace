@@ -70,7 +70,7 @@ final class WorkspaceBarController {
                     isFocused: isFocused,
                     isVisibleOnThisMonitor: !isFocused && workspace.name == visibleWorkspaceName,
                     isEffectivelyEmpty: workspace.isEffectivelyEmpty,
-                    icons: bar.showAppIcons ? bundleIds.map { iconOrNil(bundleId: $0) ?? fallbackIcon() } : [],
+                    icons: bar.showAppIcons ? bundleIds.map { WorkspaceBarIcon(bundleId: $0, image: iconOrNil(bundleId: $0) ?? fallbackIcon()) } : [],
                 )
                 let monitorOrigin = workspace.workspaceMonitorInfo.rect.topLeftCorner
                 let sectionIndex = sortedMonitors.firstIndex { $0.rect.topLeftCorner == monitorOrigin } ?? 0
@@ -167,13 +167,18 @@ final class WorkspaceBarPanel: NSPanel {
     }
 }
 
+struct WorkspaceBarIcon {
+    let bundleId: String
+    let image: NSImage
+}
+
 struct WorkspaceBarItem {
     let name: String
     let isFocused: Bool
     // Visible on the monitor this bar is drawn on, without being focused
     let isVisibleOnThisMonitor: Bool
     let isEffectivelyEmpty: Bool
-    let icons: [NSImage]
+    let icons: [WorkspaceBarIcon]
 }
 
 struct WorkspaceBarView: View {
@@ -182,17 +187,28 @@ struct WorkspaceBarView: View {
     let vertical: Bool
     let onSelect: (String) -> Void
 
+    @Namespace private var focusPillNamespace
+
     private var iconSize: CGFloat { height - 14 }
+
+    // Changes whenever anything animatable changes: focus, visibility, or the icon lineup
+    private var animationSignature: String {
+        sections.flatMap { $0 }.map {
+            "\($0.name)\($0.isFocused ? "F" : "")\($0.isVisibleOnThisMonitor ? "V" : "")\($0.icons.map(\.bundleId).joined(separator: ","))"
+        }.joined(separator: "|")
+    }
 
     var body: some View {
         if vertical {
             strip(axis: .vertical)
                 .frame(width: height)
                 .fixedSize(horizontal: false, vertical: true)
+                .animation(.spring(duration: 0.35), value: animationSignature)
         } else {
             strip(axis: .horizontal)
                 .frame(height: height)
                 .fixedSize(horizontal: true, vertical: false)
+                .animation(.spring(duration: 0.35), value: animationSignature)
         }
     }
 
@@ -251,25 +267,26 @@ struct WorkspaceBarView: View {
                 .font(.system(.body, design: .monospaced))
                 .foregroundStyle(item.isEffectivelyEmpty ? .secondary : .primary)
                 .fixedSize()
-            ForEach(0 ..< item.icons.count, id: \.self) { index in
-                Image(nsImage: item.icons[index])
+            ForEach(item.icons, id: \.bundleId) { icon in
+                Image(nsImage: icon.image)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: iconSize, height: iconSize)
+                    .transition(.scale(scale: 0.5).combined(with: .opacity))
             }
         }
         .padding(axis == .vertical ? .vertical : .horizontal, 8)
         .frame(maxWidth: axis == .vertical ? .infinity : nil)
-        .background(
-            Capsule()
-                .fill(
-                    item.isFocused
-                        ? Color.accentColor.opacity(0.5)
-                        : item.isVisibleOnThisMonitor
-                            ? Color.white.opacity(0.45)
-                            : Color.gray.opacity(0.3),
-                ),
-        )
+        .background {
+            if item.isFocused {
+                Capsule()
+                    .fill(Color.accentColor.opacity(0.5))
+                    .matchedGeometryEffect(id: "focusPill", in: focusPillNamespace)
+            } else {
+                Capsule()
+                    .fill(item.isVisibleOnThisMonitor ? Color.white.opacity(0.45) : Color.gray.opacity(0.3))
+            }
+        }
         .contentShape(Capsule())
         .onTapGesture {
             onSelect(item.name)
