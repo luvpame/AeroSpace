@@ -35,10 +35,12 @@ final class MacWindow: Window {
             .cancellable,
         )
         guard let data = data.valueOrNilIfTimeout else { return nil }
+        let initialTitleForOutput = try await macApp.getAxTitle(windowId, .cancellable) ?? ""
 
         // atomic synchronous section
         if let existing = allWindowsMap[windowId] { return existing }
         let window = MacWindow(windowId, macApp, lastFloatingSize: rect?.size, parent: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
+        window.updateCachedTitleForOutput(initialTitleForOutput)
         allWindowsMap[windowId] = window
 
         try await debugWindowsIfRecording(window, .cancellable)

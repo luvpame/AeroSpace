@@ -9,6 +9,8 @@ open class Window: TreeNode, Hashable {
     var noOuterGapsInFullscreen: Bool = false
     var layoutReason: LayoutReason = .standard
     var lifeStatus: WindowLifeStatus = .alive
+    @MainActor private var cachedTitleForOutput: String?
+    @MainActor private var cachedTitleForOutputGeneration: UInt64 = 0
 
     @MainActor
     init(id: OpaqueWindowId, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
@@ -37,6 +39,31 @@ open class Window: TreeNode, Hashable {
 
     func getAxSize(_ cm: CancellationMode) async throws -> CGSize? { die("Not implemented") }
     func getTitle(_ cm: CancellationMode) async throws -> String { die("Not implemented") }
+
+    /// Output titles are eventually consistent. A memo hit avoids AX traffic; a miss refreshes only this window.
+    /// Correctness-sensitive callers, such as on-window-detected matching, must use the live `getTitle` instead.
+    @MainActor
+    func getTitleForOutput(_ cm: CancellationMode) async throws -> String {
+        if let cachedTitleForOutput { return cachedTitleForOutput }
+        let generation = cachedTitleForOutputGeneration
+        let title = try await getTitle(cm)
+        if generation == cachedTitleForOutputGeneration {
+            cachedTitleForOutput = title
+        }
+        return title
+    }
+
+    @MainActor
+    func updateCachedTitleForOutput(_ title: String) {
+        cachedTitleForOutputGeneration += 1
+        cachedTitleForOutput = title
+    }
+
+    @MainActor
+    func invalidateCachedTitleForOutput() {
+        cachedTitleForOutputGeneration += 1
+        cachedTitleForOutput = nil
+    }
 
     func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { false }
     func isMacosMinimized(_ cm: CancellationMode) async throws -> Bool { false }

@@ -5,17 +5,20 @@ struct WindowWithPrefetchedTitle {
     let window: Window
     let title: String?
 
+    @MainActor
     static func resolveWindow(_ window: Window, for formatVar: FormatVar, _ cm: CancellationMode) async throws -> Self {
         try await resolveWindow(window, needsTitle: formatVar == .window(.windowTitle), cm)
     }
 
+    @MainActor
     static func resolveWindow(_ window: Window, for format: [InterToken<InterVar>], _ cm: CancellationMode) async throws -> Self {
         let needsTitle = format.contains { $0 == .interVar(.formatVar(.window(.windowTitle))) }
         return try await resolveWindow(window, needsTitle: needsTitle, cm)
     }
 
+    @MainActor
     private static func resolveWindow(_ window: Window, needsTitle: Bool, _ cm: CancellationMode) async throws -> Self {
-        let title = needsTitle ? try await window.getTitle(cm) : nil
+        let title = needsTitle ? try await window.getTitleForOutput(cm) : nil
         return .init(window: window, title: title)
     }
 }

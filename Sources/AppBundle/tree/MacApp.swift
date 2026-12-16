@@ -412,6 +412,7 @@ final class MacApp: AbstractApp {
         {
             let tabGroupWindowId = getOrRegisterOpaqueWindowId(backgroundTabId)
             windowIdMapping.put(tabGroupWindowId, frontmostTabId)
+            MacWindow.allWindowsMap[tabGroupWindowId]?.invalidateCachedTitleForOutput()
             aliveOrInvisible[backgroundTabId] = nil
             bgTabsScheduledForPrune.insert(backgroundTabId)
         }
@@ -497,8 +498,12 @@ private final class AxWindow {
             (movedObs, [kAXMovedNotification]),
             (resizedObs, [kAXResizedNotification]),
         ]
-        let subscriptions = try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, handlers)
+        var subscriptions = try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, handlers)
         if subscriptions.isEmpty { return nil }
+        let titleHandlers: HandlerToNotifKeyMapping = unsafe [
+            (titleObs, [kAXTitleChangedNotification]),
+        ]
+        subscriptions.append(contentsOf: try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, titleHandlers))
         return AxWindow(windowId: windowId, ax, fingerprint, subscriptions)
     }
 }
