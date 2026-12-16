@@ -4,6 +4,15 @@ struct EvalCommand: Command {
     let args: EvalCmdArgs
     /*conforms*/ let shouldResetClosedWindowsCache = true
 
+    /// eval is read-only only when its whole shell expression derives read-only.
+    /// Parse failures fall back to the conservative mutation path.
+    /*conforms*/ var trailingReconciliation: TrailingReconciliationRequirement {
+        switch parseCommand(args.shellExpr.val, allowExecAndForget: false, allowEval: false) {
+            case .cmd(let shell): shell.isReadOnlyQuery ? .notRequired : .required
+            case .help, .failure: .notRequired // Never executes anything
+        }
+    }
+
     func run(_ env: CmdEnv, _ io: CmdIo) async -> Int32ExitCode {
         switch parseCommand(args.shellExpr.val, allowExecAndForget: false, allowEval: false) {
             case .failure(let cmdParsingFailure):
