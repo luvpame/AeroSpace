@@ -40,7 +40,7 @@ struct Config: Withable {
     var enableNormalizationFlattenContainers: Bool = true
     var _nonEmptyWorkspacesRootContainersLayoutOnStartup: Void = ()
     var defaultRootContainerLayout: Layout = .tiles
-    var defaultRootContainerOrientation: DefaultContainerOrientation = .auto
+    var defaultRootContainerOrientation: DefaultContainerOrientation = .horizontal
     var experimentalNativeTabs: Bool = false
     var startAtLogin: Bool = false
     var autoReloadConfig: Bool = false

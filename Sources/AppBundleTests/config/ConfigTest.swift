@@ -17,6 +17,7 @@ struct ConfigTest {
     @Test func testEmptyConfig() {
         let result = parseValidConfig("")
         assertTrue(result.allowReloadConfig)
+        assertEquals(result.config.defaultRootContainerOrientation, .horizontal)
         assertEquals(result.warnings.count, 1)
         assertTrue(result.strWarnings.first?.starts(with: "[WARNING] The current 'config-version = 1' is outdated.") == true)
     }
@@ -24,6 +25,7 @@ struct ConfigTest {
     @Test func testParseDefaultConfig() {
         let toml = try! String(contentsOf: projectRoot.appending(component: "docs/config-examples/default-config.toml"), encoding: .utf8)
         let result = parseValidConfig(toml)
+        assertEquals(result.config.defaultRootContainerOrientation, .horizontal)
         assertEquals(result.warnings, [])
     }
 
