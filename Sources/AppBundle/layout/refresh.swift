@@ -134,6 +134,14 @@ func runLightSession<T>(
 /// refresh (tray, secure input panel, focus border, workspace bar), layoutWorkspaces,
 /// and the scheduling of a trailing reconciliation scan.
 ///
+/// Accepted tradeoff: because the synchronous native focus read is skipped, focus-relative
+/// output (`list-windows --focused`, `list-monitors --focused`, `%{workspace-focused}`) reads
+/// the focus cache as of the last completed scan. If a native focus-change AX notification
+/// is delayed or lost, focus-relative output can be stale until the event/scan pipeline
+/// reconciles the model. Mutation commands (and any session that runs focus-change user
+/// callbacks) remain the explicit reconciliation path: they run in runLightSession, which
+/// samples native focus synchronously and schedules a trailing reconciliation scan.
+///
 /// It also never cancels an in-flight heavy scan: the scan is legitimate reconciliation
 /// work scheduled on behalf of mutation sessions, and a query doesn't change what the
 /// scan must converge to, so canceling it would only force the work to be restarted.

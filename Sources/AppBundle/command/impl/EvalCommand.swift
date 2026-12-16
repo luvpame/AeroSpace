@@ -5,7 +5,7 @@ struct EvalCommand: Command {
     /*conforms*/ let shouldResetClosedWindowsCache = true
 
     /// eval is read-only only when its whole shell expression derives read-only.
-    /// Parse failures fall back to the conservative mutation path.
+    /// Parse failures and help output execute nothing, so they are read-only too.
     /*conforms*/ var trailingReconciliation: TrailingReconciliationRequirement {
         switch parseCommand(args.shellExpr.val, allowExecAndForget: false, allowEval: false) {
             case .cmd(let shell): shell.isReadOnlyQuery ? .notRequired : .required

@@ -119,6 +119,18 @@ struct ListWindowsTest {
         await assertCommand("list-windows --workspace a --format '%{window-id}'", exitCode: 0, stdout: ["1"])
     }
 
+    @Test func testRunFilterByUnknownWorkspaceNameDoesNotCreateWorkspace() async {
+        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        let workspacesBefore = Workspace.all.count
+        // The filter must not materialize a phantom workspace for the unknown name:
+        // list-windows is read-only, and runQuerySession has no post-body refreshModel
+        // to garbage-collect such a phantom.
+        await assertCommand("list-windows --workspace nonexistent --format '%{window-id}'", exitCode: 0, stdout: [])
+        #expect(Workspace.getExisting(byName: "nonexistent") == nil)
+        #expect(Workspace.all.count == workspacesBefore)
+        #expect(Workspace.getExisting(byName: "a") != nil)
+    }
+
     @Test func testRunFilterByWorkspaceFocused() async {
         let workspaceA = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)

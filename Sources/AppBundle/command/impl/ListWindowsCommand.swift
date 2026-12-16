@@ -22,7 +22,11 @@ struct ListWindowsCommand: Command {
                         switch filter {
                             case .focused: [focus.workspace]
                             case .visible: Workspace.all.filter(\.isVisible)
-                            case .name(let name): [Workspace.get(byName: name.raw)]
+                            // getExisting: this command is read-only (runQuerySession has no
+                            // post-body garbage collection), so it must not materialize a
+                            // phantom workspace for an unknown name. The result is the same
+                            // either way: a phantom would hold no windows.
+                            case .name(let name): Workspace.getExisting(byName: name.raw).map { [$0] } ?? []
                         }
                     }
                     .toSet()
