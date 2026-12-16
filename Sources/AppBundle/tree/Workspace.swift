@@ -29,6 +29,13 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
         }
     }
 
+    /// Non-creating lookup. Read-only query commands must use this instead of `get`:
+    /// `get` materializes a phantom workspace for an unknown name, and the query fast path
+    /// (runQuerySession) has no post-body refreshModel to garbage-collect it.
+    @MainActor static func getExisting(byName name: String) -> Workspace? {
+        workspaceNameToWorkspace[name]
+    }
+
     nonisolated static func < (lhs: Workspace, rhs: Workspace) -> Bool {
         lhs.nameLogicalSegments < rhs.nameLogicalSegments
     }

@@ -15,6 +15,12 @@ protocol Command: AeroAny, Equatable, Sendable {
     /// the model with the AX world. Read-only query commands can opt out because they don't
     /// mutate the tree or the window state. Opting out never drops a scan that was already
     /// pending; it only avoids scheduling a *new* one.
+    ///
+    /// Opting in is a contract: the command must not mutate the window tree, window state,
+    /// focus, config, or any UI-visible state, no matter what arguments it is invoked with.
+    /// Pure AX reads are fine. Commands that satisfy this contract are eligible for the
+    /// read-only query fast path (runQuerySession), which additionally skips the native focus
+    /// read, UI refresh, and layout passes of runLightSession.
     var trailingReconciliation: TrailingReconciliationRequirement { get }
 }
 
@@ -23,6 +29,13 @@ enum TrailingReconciliationRequirement {
     case required
     /// The command is a read-only query; no trailing scan is needed on its behalf.
     case notRequired
+}
+
+extension Command {
+    /// Whether the command is a pure read-only query. Such commands are eligible for
+    /// runQuerySession, which skips focus reconciliation, UI refresh, and layout.
+    /// See the contract on `trailingReconciliation`.
+    var isReadOnlyQuery: Bool { trailingReconciliation == .notRequired }
 }
 
 extension Command {

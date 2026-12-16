@@ -11,13 +11,17 @@ extension WorkspacesContainer {
     }
 
     @MainActor func getVisibleWorkspaceOrCreate(parent: Monitor) -> Workspace {
-        let workspace = children.filterIsInstance(of: Workspace.self).first { $0.name == visibleWorkspaceNameOrStale }?
-            .takeIf { $0.parent === self }
-        if let workspace { return workspace }
+        if let workspace = visibleWorkspaceOrNil { return workspace }
 
         let stub = getStubWorkspace(forPoint: parent.info.rect.topLeftCorner)
         check(setVisibleWorkspace(stub))
         return stub
+    }
+
+    /// Non-creating lookup. Unlike getVisibleWorkspaceOrCreate it never materializes a stub
+    /// workspace, so it is safe to call from read-only query commands.
+    @MainActor var visibleWorkspaceOrNil: Workspace? {
+        children.filterIsInstance(of: Workspace.self).first { $0.name == visibleWorkspaceNameOrStale }
     }
 
     @MainActor func bindWorkspace(_ workspace: Workspace) -> Bool {

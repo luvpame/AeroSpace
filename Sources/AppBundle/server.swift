@@ -85,20 +85,28 @@ private func newConnection(_ connection: NWConnection) async { // todo add exit 
                 await answerToClient(exitCode: err.exitCode, stderr: err.msg)
                 continue
             case .cmd(let command):
+                @MainActor
+                func runBody() async throws -> ServerAnswer {
+                    let env = CmdEnv.init(
+                        windowId: request.windowId.flattenOptional(),
+                        workspaceName: request.workspace.flattenOptional(),
+                    )
+                    let cmdResult = await command.run(env, CmdStdin(request.stdin))
+                    return ServerAnswer(
+                        exitCode: cmdResult.exitCode.rawValue,
+                        stdout: cmdResult.stdout.joined(separator: "\n"),
+                        stderr: cmdResult.stderr.joined(separator: "\n"),
+                        serverVersionAndHash: serverVersionAndHash,
+                    )
+                }
                 var answer: ServerAnswer =
                     await Result {
-                        try await runLightSession(.socketServer(command.args), token, trailingReconciliation: command.trailingReconciliation) { () throws in
-                            let env = CmdEnv.init(
-                                windowId: request.windowId.flattenOptional(),
-                                workspaceName: request.workspace.flattenOptional(),
-                            )
-                            let cmdResult = await command.run(env, CmdStdin(request.stdin))
-                            return ServerAnswer(
-                                exitCode: cmdResult.exitCode.rawValue,
-                                stdout: cmdResult.stdout.joined(separator: "\n"),
-                                stderr: cmdResult.stderr.joined(separator: "\n"),
-                                serverVersionAndHash: serverVersionAndHash,
-                            )
+                        // Read-only query commands don't mutate any state, so they skip the
+                        // focus reconcile, UI refresh, and layout passes of a light session.
+                        if command.isReadOnlyQuery {
+                            try await runQuerySession(.socketServer(command.args), token, body: runBody)
+                        } else {
+                            try await runLightSession(.socketServer(command.args), token, trailingReconciliation: command.trailingReconciliation, body: runBody)
                         }
                     }
                     .get { err in

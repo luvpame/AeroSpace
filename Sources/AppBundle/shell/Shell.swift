@@ -91,6 +91,19 @@ extension Shell where T == any Command {
 // 3. on-window-detected callback
 // 4. Tray icon buttons
 extension Shell where T == any Command {
+    /// Effect derivation for a composite command, mirroring how `run` recursively executes
+    /// its parts: the composition is read-only only when every command it can run is a
+    /// read-only query. Conservative: `or`/`pipe` are treated as if all their members run.
+    /// Empty shells run nothing, so they are trivially read-only.
+    var isReadOnlyQuery: Bool {
+        switch self {
+            case .empty: true
+            case .cmd(let command): command.isReadOnlyQuery
+            case .and(let commands), .or(let commands), .pipe(let commands), .seq(let commands):
+                commands.allSatisfy(\.isReadOnlyQuery)
+        }
+    }
+
     @MainActor func run(_ env: CmdEnv, _ io: CmdIo) async -> Int32ExitCode {
         switch self {
             case .cmd(let command):

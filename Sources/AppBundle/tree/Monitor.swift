@@ -92,6 +92,15 @@ extension MonitorInfo {
         return monitor.getWorkspacesContainerOrCreate().getVisibleWorkspaceOrCreate(parent: monitor)
     }
 
+    /// Non-creating lookup for read-only query commands. Returns nil when the monitor tree
+    /// hasn't been reconciled yet (no Monitor node for this MonitorInfo, or no visible workspace
+    /// bound). Queries must not trigger rearrangeMonitors or materialize a stub workspace the
+    /// way `visibleWorkspace` does; the next reconciliation scan restores the invariant.
+    @MainActor var visibleWorkspaceOrNil: Workspace? {
+        guard let monitor = pointToMonitor[rect.topLeftCorner] else { return nil }
+        return monitor.children.filterIsInstance(of: WorkspacesContainer.self).first?.visibleWorkspaceOrNil
+    }
+
     @MainActor func toMonitorOrRearrangeMonitors() -> Monitor {
         if let existing = pointToMonitor[rect.topLeftCorner] {
             return existing

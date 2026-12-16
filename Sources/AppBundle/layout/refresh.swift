@@ -129,6 +129,56 @@ func runLightSession<T>(
     }
 }
 
+/// Read-only query fast path. Unlike runLightSession it skips everything a pure query
+/// cannot observe or affect: the native focus read, the native focus write-back, the UI
+/// refresh (tray, secure input panel, focus border, workspace bar), layoutWorkspaces,
+/// and the scheduling of a trailing reconciliation scan.
+///
+/// Accepted tradeoff: because the synchronous native focus read is skipped, focus-relative
+/// output (`list-windows --focused`, `list-monitors --focused`, `%{workspace-focused}`) reads
+/// the focus cache as of the last completed scan. If a native focus-change AX notification
+/// is delayed or lost, focus-relative output can be stale until the event/scan pipeline
+/// reconciles the model. Mutation commands (and any session that runs focus-change user
+/// callbacks) remain the explicit reconciliation path: they run in runLightSession, which
+/// samples native focus synchronously and schedules a trailing reconciliation scan.
+///
+/// It also never cancels an in-flight heavy scan: the scan is legitimate reconciliation
+/// work scheduled on behalf of mutation sessions, and a query doesn't change what the
+/// scan must converge to, so canceling it would only force the work to be restarted.
+///
+/// Eligibility is the contract on Command.trailingReconciliation: the body must not
+/// mutate the tree, window state, focus, config, or UI-visible state.
+///
+/// What is kept, and why:
+/// - refreshModel_nonCancellable before the body, for output parity with runLightSession.
+///   Query commands observe the same normalized/garbage-collected model they would have
+///   seen through the slow path. This is cheap in-memory work (no AX traffic).
+/// - A trailing scan when focus-changed user callbacks ran inside the session. Those
+///   callbacks execute arbitrary user commands, so the session can no longer claim to be
+///   read-only. The scan is the explicit reconciliation path for that case.
+@MainActor
+func runQuerySession<T>(
+    _ event: RefreshSessionEvent,
+    _: RunSessionGuard,
+    body: @MainActor () async throws -> T,
+) async throws -> T {
+    let state = signposter.beginInterval(#function, "event: \(event) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
+    defer { signposter.endInterval(#function, state) }
+    let focusCallbacksRunCountAtStart = focusChangeUserCallbacksRunCount
+    defer {
+        // Defer, so that even a throwing query body doesn't skip the fallback scan.
+        if focusChangeUserCallbacksRunCount != focusCallbacksRunCountAtStart {
+            // User callbacks ran arbitrary commands inside this session. The query fast path
+            // no longer applies; fall back to the explicit reconciliation scan.
+            scheduleCancellableCompleteRefreshSession(event)
+        }
+    }
+    return try await $refreshSessionEvent.withValue(event) {
+        await refreshModel_nonCancellable()
+        return try await body()
+    }
+}
+
 enum RunSessionGuard: Sendable {
     case forceRun
 
