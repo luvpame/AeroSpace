@@ -8,8 +8,13 @@ public var isUnitTest: Bool { unsafe _isUnitTest }
 nonisolated(unsafe) public var _terminationHandler: TerminationHandler? = nil
 public var terminationHandler: TerminationHandler? { unsafe _terminationHandler }
 
-nonisolated(unsafe) public var _experimentalNativeTabs: Bool? = nil
-public var experimentalNativeTabs: Bool { unsafe _experimentalNativeTabs == true }
+nonisolated(unsafe) public var _runtimeErrorHandler: (any RuntimeErrorHandler)? = nil
+public var runtimeErrorHandler: (any RuntimeErrorHandler)? { unsafe _runtimeErrorHandler }
+
+public protocol RuntimeErrorHandler: Sendable {
+    var additionalBugPromptDiagnostics: String { get }
+    func showMessage(filenameIfConsoleApp: String, title: String, message: String)
+}
 
 public protocol TerminationHandler: Sendable {
     @MainActor

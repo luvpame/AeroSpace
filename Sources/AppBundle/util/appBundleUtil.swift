@@ -20,6 +20,7 @@ func interceptTermination(_ _signal: Int32) {
 
 @MainActor
 func initTerminationHandler() {
+    installCommonRuntimeErrorHandler()
     unsafe _terminationHandler = AppServerTerminationHandler()
 }
 

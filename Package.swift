@@ -61,9 +61,17 @@ let package = Package(
             swiftSettings: strictSwiftSettings,
         ),
         .target(
-            name: "Common",
+            name: "CommonCore",
             dependencies: [
                 .product(name: "OrderedCollections", package: "swift-collections"),
+                .target(name: "Macros"),
+            ],
+            swiftSettings: swiftSettings,
+        ),
+        .target(
+            name: "Common",
+            dependencies: [
+                .target(name: "CommonCore"),
                 .target(name: "Macros"),
             ],
             swiftSettings: swiftSettings,
@@ -93,7 +101,7 @@ let package = Package(
         .executableTarget(
             name: "Cli",
             dependencies: [
-                .target(name: "Common"),
+                .target(name: "CommonCore"),
                 .target(name: "Macros"),
             ],
             swiftSettings: swiftSettings,
