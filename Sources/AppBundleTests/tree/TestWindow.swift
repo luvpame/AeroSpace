@@ -6,6 +6,7 @@ final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
     var liveTitleForTest: String?
+    var liveTitleResultForTest: AxResult<String>?
     var liveTitleReadCountForTest = 0
 
     @MainActor
@@ -34,9 +35,9 @@ final class TestWindow: Window, CustomStringConvertible {
         unbindFromParent()
     }
 
-    override func getTitle(_ cm: CancellationMode) async throws -> String {
+    override func getTitleResult(_ cm: CancellationMode) async throws -> AxResult<String> {
         liveTitleReadCountForTest += 1
-        return liveTitleForTest ?? description
+        return liveTitleResultForTest ?? .succ(liveTitleForTest ?? description)
     }
 
     @MainActor override func getAxRect(_ cm: CancellationMode) async throws -> Rect? { // todo change to not Optional

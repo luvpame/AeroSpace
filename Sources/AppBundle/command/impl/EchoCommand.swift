@@ -7,7 +7,7 @@ struct EchoCommand: Command {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
         var obj = [AeroObj]()
         if let window = target.windowOrNil {
-            guard let a: WindowWithPrefetchedTitle = try? await .resolveWindow(window, for: args.args.val.flatMap { $0 }, .nonCancellable) else { return .fail(io.err(bugPrompt())) }
+            guard let a: WindowWithPrefetchedTitle = try? await .resolveWindow(window, for: args.args.val.flatMap { $0 }, .nonCancellable, titleResolution: .output) else { return .fail(io.err(bugPrompt())) }
             obj.append(AeroObj.window(a))
         } else {
             obj.append(AeroObj.workspace(target.workspace))

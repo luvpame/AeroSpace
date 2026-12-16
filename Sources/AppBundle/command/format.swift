@@ -1,24 +1,53 @@
 import Common
 import Foundation
 
+enum WindowTitleResolution {
+    /// Display output may use the eventually consistent memoized title.
+    case output
+    /// Control flow and correctness-sensitive checks must read the live title.
+    case live
+}
+
 struct WindowWithPrefetchedTitle {
     let window: Window
     let title: String?
 
     @MainActor
-    static func resolveWindow(_ window: Window, for formatVar: FormatVar, _ cm: CancellationMode) async throws -> Self {
-        try await resolveWindow(window, needsTitle: formatVar == .window(.windowTitle), cm)
+    static func resolveWindow(
+        _ window: Window,
+        for formatVar: FormatVar,
+        _ cm: CancellationMode,
+        titleResolution: WindowTitleResolution,
+    ) async throws -> Self {
+        try await resolveWindow(window, needsTitle: formatVar == .window(.windowTitle), cm, titleResolution: titleResolution)
     }
 
     @MainActor
-    static func resolveWindow(_ window: Window, for format: [InterToken<InterVar>], _ cm: CancellationMode) async throws -> Self {
+    static func resolveWindow(
+        _ window: Window,
+        for format: [InterToken<InterVar>],
+        _ cm: CancellationMode,
+        titleResolution: WindowTitleResolution,
+    ) async throws -> Self {
         let needsTitle = format.contains { $0 == .interVar(.formatVar(.window(.windowTitle))) }
-        return try await resolveWindow(window, needsTitle: needsTitle, cm)
+        return try await resolveWindow(window, needsTitle: needsTitle, cm, titleResolution: titleResolution)
     }
 
     @MainActor
-    private static func resolveWindow(_ window: Window, needsTitle: Bool, _ cm: CancellationMode) async throws -> Self {
-        let title = needsTitle ? try await window.getTitleForOutput(cm) : nil
+    private static func resolveWindow(
+        _ window: Window,
+        needsTitle: Bool,
+        _ cm: CancellationMode,
+        titleResolution: WindowTitleResolution,
+    ) async throws -> Self {
+        let title: String? = if needsTitle {
+            switch titleResolution {
+                case .output: try await window.getTitleForOutput(cm)
+                case .live: try await window.getTitle(cm)
+            }
+        } else {
+            nil
+        }
         return .init(window: window, title: title)
     }
 }

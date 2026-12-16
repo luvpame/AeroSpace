@@ -57,6 +57,22 @@ struct TestCommandTest {
         )
     }
 
+    @Test func testWindowTitleUsesLiveTitleInsteadOfOutputMemo() async {
+        makeFocusedRootWindows([1], focus: 1)
+        let window = Window.get(byId: 1) as! TestWindow
+        window.liveTitleForTest = "live-title"
+        window.updateCachedTitleForOutput("memoized-title")
+
+        assertEquals(
+            await parseCommand("test %{window-title} = live-title").cmdOrDie.run(.defaultEnv, .emptyStdin),
+            CmdResult(stdout: [], stderr: [], exitCode: Int32ExitCode(rawValue: 0)),
+        )
+        assertEquals(
+            await parseCommand("test %{window-title} = memoized-title").cmdOrDie.run(.defaultEnv, .emptyStdin),
+            CmdResult(stdout: [], stderr: [], exitCode: Int32ExitCode(rawValue: 1)),
+        )
+    }
+
     @Test func testExecNoWindow() async {
         assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
 

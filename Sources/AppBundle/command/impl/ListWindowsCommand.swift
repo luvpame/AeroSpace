@@ -49,7 +49,7 @@ struct ListWindowsCommand: Command {
         } else {
             var _list: [WindowWithPrefetchedTitle] = [] // todo cleanup
             for window in windows {
-                guard let window = try? await WindowWithPrefetchedTitle.resolveWindow(window, for: args.format, .nonCancellable) else { return .fail(io.err(bugPrompt())) }
+                guard let window = try? await WindowWithPrefetchedTitle.resolveWindow(window, for: args.format, .nonCancellable, titleResolution: .output) else { return .fail(io.err(bugPrompt())) }
                 _list.append(window)
             }
             _list = _list.filter { $0.window.isBound }

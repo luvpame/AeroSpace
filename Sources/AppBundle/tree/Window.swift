@@ -38,19 +38,21 @@ open class Window: TreeNode, Hashable {
     }
 
     func getAxSize(_ cm: CancellationMode) async throws -> CGSize? { die("Not implemented") }
-    func getTitle(_ cm: CancellationMode) async throws -> String { die("Not implemented") }
+    func getTitleResult(_ cm: CancellationMode) async throws -> AxResult<String> { die("Not implemented") }
+    func getTitle(_ cm: CancellationMode) async throws -> String { try await getTitleResult(cm).valueOrNil ?? "" }
 
     /// Output titles are eventually consistent. A memo hit avoids AX traffic; a miss refreshes only this window.
+    /// Failed reads return an empty title for compatibility but are not memoized.
     /// Correctness-sensitive callers, such as on-window-detected matching, must use the live `getTitle` instead.
     @MainActor
     func getTitleForOutput(_ cm: CancellationMode) async throws -> String {
         if let cachedTitleForOutput { return cachedTitleForOutput }
         let generation = cachedTitleForOutputGeneration
-        let title = try await getTitle(cm)
-        if generation == cachedTitleForOutputGeneration {
+        let titleResult = try await getTitleResult(cm)
+        if generation == cachedTitleForOutputGeneration, case .succ(let title) = titleResult {
             cachedTitleForOutput = title
         }
-        return title
+        return titleResult.valueOrNil ?? ""
     }
 
     @MainActor

@@ -35,12 +35,14 @@ final class MacWindow: Window {
             .cancellable,
         )
         guard let data = data.valueOrNilIfTimeout else { return nil }
-        let initialTitleForOutput = try await macApp.getAxTitle(windowId, .cancellable) ?? ""
+        let initialTitleForOutput = try await macApp.getAxTitle(windowId, .cancellable).valueOrNil
 
         // atomic synchronous section
         if let existing = allWindowsMap[windowId] { return existing }
         let window = MacWindow(windowId, macApp, lastFloatingSize: rect?.size, parent: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
-        window.updateCachedTitleForOutput(initialTitleForOutput)
+        if let initialTitleForOutput {
+            window.updateCachedTitleForOutput(initialTitleForOutput)
+        }
         allWindowsMap[windowId] = window
 
         try await debugWindowsIfRecording(window, .cancellable)
@@ -120,7 +122,7 @@ final class MacWindow: Window {
         }
     }
 
-    override func getTitle(_ cm: CancellationMode) async throws -> String { try await macApp.getAxTitle(windowId, cm) ?? "" }
+    override func getTitleResult(_ cm: CancellationMode) async throws -> AxResult<String> { try await macApp.getAxTitle(windowId, cm) }
 
     override func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { try await macApp.isMacosNativeFullscreen(windowId, cm) == true }
     override func isMacosMinimized(_ cm: CancellationMode) async throws -> Bool { try await macApp.isMacosNativeMinimized(windowId, cm) == true }

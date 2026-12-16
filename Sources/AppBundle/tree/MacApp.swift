@@ -260,10 +260,10 @@ final class MacApp: AbstractApp {
         } ?? [:]
     }
 
-    func getAxTitle(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> String? {
-        try await withWindow(windowId, cm) { window, job in
-            window.getIndividual(Ax.titleAttr).valueOrNil
-        }
+    func getAxTitle(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> AxResult<String> {
+        try await withWindow(windowId, cm) { window, _ in
+            window.getIndividual(Ax.titleAttr)
+        } ?? .fail
     }
 
     func isMacosNativeFullscreen(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> Bool? {
