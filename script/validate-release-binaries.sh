@@ -118,7 +118,6 @@ expected_cli_dylibs=$(cat <<EOF
 	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
 	/usr/lib/libobjc.A.dylib
 	/usr/lib/libSystem.B.dylib
-	/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit
 	/usr/lib/libc++.1.dylib
 EOF
 )

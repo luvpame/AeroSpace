@@ -1,4 +1,6 @@
 // periphery:ignore:all
+import CommonCore
+
 extension Dictionary {
     public var entries: [(key: Key, value: Value)] {
         var result: [(Key, Value)] = []

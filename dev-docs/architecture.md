@@ -12,8 +12,10 @@
   AeroSpace.app server. Technically, it's a SPM library that is exposed to `xcode-app-bundle-launcher`
 - `../Sources/Cli/`.
   CLI client. CLI client is built purely using SPM, no Xcode involved (phew!)
+- `../Sources/CommonCore/`.
+  Lean shared code between server and client. Mainly command line args parsing, wire DTOs, and util functions are shared.
 - `../Sources/Common/`.
-  Shared code between server and client. Mainly command line args parsing and util functions are shared.
+  The server's full shared API. It re-exports CommonCore and adds server-only AppKit, Network, and runtime-error integration.
 - `../xcode-app-bundle-launcher/`.
   Very small technical directory that defines entry point for Xcode project.
   Xcode projects are ugly and hard to manage without using the Xcode itself.
@@ -43,7 +45,7 @@ Each time you run a CLI command:
 todo
 
 ../Sources/AppBundle/command/
-../Sources/Common/cmdArgs/
+../Sources/CommonCore/cmdArgs/
 
 Command checklist:
 - [ ] Documentation in `../docs/aerospace-*` and `../docs/commands.adoc`

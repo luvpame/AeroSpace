@@ -11,7 +11,7 @@ if test -f "$incremental_file"; then
     exit 0
 fi
 
-out_file='./Sources/Common/cmdHelpGenerated.swift'
+out_file='./Sources/CommonCore/cmdHelpGenerated.swift'
 
 aerospace_prefix="aerospace"
 ____usage_prefix="   USAGE:"

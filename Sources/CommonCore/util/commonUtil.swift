@@ -1,13 +1,9 @@
-import AppKit
 import Darwin
 import Foundation
 
 public let socketPath = "/tmp/\(aeroSpaceAppId)-\(unixUserName).sock"
 public let unixUserName = NSUserName()
 public let mainModeId = "main"
-
-@TaskLocal
-public var refreshSessionEvent: RefreshSessionEvent? = nil
 
 @TaskLocal
 private var recursionDetectorDuringTermination = false
@@ -23,19 +19,14 @@ public func bugPrompt(_ __message: String = "", isDie: Bool = false, fileId: MyF
         Message: \(_message)
         Version: \(aeroSpaceAppVersion)
         Git hash: \(gitHash)
-        refreshSessionEvent: \(refreshSessionEvent.prettyDescription)
         Date: \(Date.now)
         Thread name: \(thread.name.prettyDescription)
         Is main thread: \(thread.isMainThread)
-        axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken.prettyDescription)
         macOS version: \(ProcessInfo().operatingSystemVersionString)
         Coordinate: \(fileId.file):\(fileId.line):\(fileId.column) \(fileId.function)
         recursionDetectorDuringTermination: \(recursionDetectorDuringTermination)
         cli: \(isCli)
-        die: \(isDie)
-        Monitor count: \(NSScreen.screens.count)
-        Displays have separate spaces: \(NSScreen.screensHaveSeparateSpaces)
-        experimentalNativeTabs: \(experimentalNativeTabs)
+        die: \(isDie)\(runtimeErrorHandler.map { "\n" + $0.additionalBugPromptDiagnostics } ?? "")
 
         Stacktrace:
         \(getStringStacktrace())
@@ -45,7 +36,7 @@ public func bugPrompt(_ __message: String = "", isDie: Bool = false, fileId: MyF
 public func dieT<T>(_ __message: String = "", fileId: MyFileId = #myFileId) -> T {
     let message = bugPrompt(__message, isDie: true, fileId: fileId)
     if !isUnitTest && isServer {
-        showMessageInGui(
+        runtimeErrorHandler?.showMessage(
             filenameIfConsoleApp: recursionDetectorDuringTermination
                 ? "aerospace-runtime-error-recursion.txt"
                 : "aerospace-runtime-error.txt",
@@ -68,44 +59,6 @@ extension MainActor {
         switch Thread.isMainThread {
             case true: MainActor.assumeIsolated(block)
             case false: DispatchQueue.main.asyncAndWait { block() }
-        }
-    }
-}
-
-public enum RefreshSessionEvent: Sendable, CustomStringConvertible {
-    case configAutoReload
-    case globalObserver(String)
-    case globalObserverLeftMouseUp
-    case menuBarButton
-    case workspaceBar
-    case hotkeyBinding
-    case startup
-    case socketServer(any CmdArgs)
-    case resetManipulatedWithMouse
-    case ax(String)
-    case focusFollowsMouse
-
-    public var isStartup: Bool {
-        if case .startup = self { return true } else { return false }
-    }
-
-    public var isFocusFollowsMouse: Bool {
-        if case .focusFollowsMouse = self { return true } else { return false }
-    }
-
-    public var description: String {
-        switch self {
-            case .ax(let str): "ax(\(str))"
-            case .configAutoReload: "configAutoReload"
-            case .globalObserver(let str): "globalObserver(\(str))"
-            case .globalObserverLeftMouseUp: "globalObserverLeftMouseUp"
-            case .hotkeyBinding: "hotkeyBinding"
-            case .menuBarButton: "menuBarButton"
-            case .workspaceBar: "workspaceBar"
-            case .resetManipulatedWithMouse: "resetManipulatedWithMouse"
-            case .socketServer(let args): "socketServer: \(args)"
-            case .startup: "startup"
-            case .focusFollowsMouse: "focusFollowsMouse"
         }
     }
 }
@@ -154,12 +107,6 @@ extension Bool {
     /// | true  | false | false        |
     /// | true  | true  | true         |
     public func implies(_ mustHold: @autoclosure () -> Bool) -> Bool { !self || mustHold() }
-}
-
-extension URL {
-    public func open(with url: URL) {
-        NSWorkspace.shared.open([self], withApplicationAt: url, configuration: NSWorkspace.OpenConfiguration())
-    }
 }
 
 public func eprint(_ msg: String) {
