@@ -1,6 +1,13 @@
 import AppKit
 import Common
 
+private struct ScheduledAxFrameWrite: Sendable {
+    let nativeWindowId: UInt32
+    let topLeft: Point?
+    let size: CGSize?
+    let writeJob: RunLoopJob
+}
+
 // Potential alternative implementation
 // https://github.com/swiftlang/swift-evolution/blob/main/proposals/0392-custom-actor-executors.md
 // (only available since #macos14)
@@ -170,10 +177,33 @@ final class MacApp: AbstractApp {
     }
 
     func setAxFrame(_ windowId: OpaqueWindowId, _ topLeft: Point?, _ size: CGSize?) {
-        setFrameJobs.removeValue(forKey: windowId)?.cancel()
-        setFrameJobs[windowId] = withWindowAsync(windowId, .cancellable) { [axApp] window, job in
-            try disableAnimations(app: axApp.threadGuarded, job) {
-                try setFrame(window, topLeft, size, job)
+        setAxFrames([AxFrameWrite(windowId: windowId, topLeft: topLeft, size: size)])
+    }
+
+    func setAxFrames(_ writes: [AxFrameWrite]) {
+        var scheduledWrites: [ScheduledAxFrameWrite] = []
+        for write in writes {
+            setFrameJobs.removeValue(forKey: write.windowId)?.cancel()
+            let writeJob = RunLoopJob(.cancellable)
+            setFrameJobs[write.windowId] = writeJob
+            guard let nativeWindowId = nativeWindowId(of: write.windowId) else { continue }
+            scheduledWrites.append(ScheduledAxFrameWrite(
+                nativeWindowId: nativeWindowId,
+                topLeft: write.topLeft,
+                size: write.size,
+                writeJob: writeJob,
+            ))
+        }
+        guard !scheduledWrites.isEmpty else { return }
+        let writesToRun = scheduledWrites
+        thread?.runInLoopAsync(job: RunLoopJob(.cancellable)) { [axApp, windows] batchJob in
+            try? disableAnimations(app: axApp.threadGuarded, batchJob) {
+                for write in writesToRun {
+                    guard !write.writeJob.isCancelled,
+                          let window = windows.threadGuarded[write.nativeWindowId]
+                    else { continue }
+                    try? setFrame(window.ax, write.topLeft, write.size, write.writeJob)
+                }
             }
         }
     }
@@ -203,6 +233,23 @@ final class MacApp: AbstractApp {
         try await withWindow(windowId, cm) { window, _ in
             AppBundle::getAxRect(window: window)
         }
+    }
+
+    func getAxRects(_ windowIds: [OpaqueWindowId], _ cm: CancellationMode) async throws -> [OpaqueWindowId: Rect] {
+        let nativeWindowIds = windowIds.compactMap { windowId in
+            nativeWindowId(of: windowId).map { (windowId, $0) }
+        }
+        return try await thread?.runInLoop(cm) { [windows] job in
+            var result: [OpaqueWindowId: Rect] = [:]
+            for (windowId, nativeWindowId) in nativeWindowIds {
+                try job.checkCancellation()
+                guard let window = windows.threadGuarded[nativeWindowId],
+                      let rect = AppBundle::getAxRect(window: window.ax)
+                else { continue }
+                result[windowId] = rect
+            }
+            return result
+        } ?? [:]
     }
 
     func getAxRectForTermination(_ windowId: OpaqueWindowId) -> Rect? {

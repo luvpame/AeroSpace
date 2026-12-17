@@ -3,13 +3,13 @@ import Common
 
 extension Workspace {
     @MainActor
-    func layoutWorkspace() async throws { // todo revisit API
+    func layoutWorkspace(frameWrites: LayoutFrameWriteBatch) async throws { // todo revisit API
         if isEffectivelyEmpty { return }
         let rect = workspaceMonitorInfo.visibleRectPaddedByOuterGaps
         // If monitors are aligned vertically and the monitor below has smaller width, then macOS may not allow the
         // window on the upper monitor to take full width. rect.height - 1 resolves this problem
         // But I also faced this problem in monitors horizontal configuration. ¯\_(ツ)_/¯
-        try await layoutRecursive(rect.topLeftCorner, width: rect.width, height: rect.height - 1, virtual: rect, LayoutContext(self))
+        try await layoutRecursive(rect.topLeftCorner, width: rect.width, height: rect.height - 1, virtual: rect, LayoutContext(self, frameWrites: frameWrites))
     }
 }
 
@@ -31,11 +31,14 @@ extension TreeNode {
                 let windows = container.children.filterIsInstance(of: Window.self)
                 // todo make it parallel among different workspaces. Get rid of 'try await'
                 let cm = CancellationMode.cancellable
-                let rects = try await windows.mapConcurrentlyOnMain(cm) { try await $0.getAxRect(cm) } // Probably not idempotent
-                for (window, windowRect) in zip(windows, rects) {
+                let rects = try await getAxRects(windows, cm) // Probably not idempotent
+                for window in windows {
                     window.lastAppliedLayoutPhysicalRect = nil
                     window.lastAppliedLayoutVirtualRect = nil
-                    window.layoutFloatingWindow(context, windowRect)
+                    window.layoutFloatingWindow(
+                        context,
+                        context.frameWrites.rectByApplyingPlannedWrite(to: rects[window.windowId], window: window),
+                    )
                 }
             case .window(let window):
                 if window.windowId != currentlyManipulatedWithMouseWindowId {
@@ -46,7 +49,7 @@ extension TreeNode {
                     } else {
                         lastAppliedLayoutPhysicalRect = physicalRect
                         window.isFullscreen = false
-                        window.setAxFrame(point, CGSize(width: width, height: height))
+                        context.frameWrites.setFrame(window, point, CGSize(width: width, height: height))
                     }
                 }
             case .tilingContainer(let container):
@@ -68,11 +71,13 @@ extension TreeNode {
 private struct LayoutContext {
     let workspace: Workspace
     let resolvedGaps: ResolvedGaps
+    let frameWrites: LayoutFrameWriteBatch
 
     @MainActor
-    init(_ workspace: Workspace) {
+    init(_ workspace: Workspace, frameWrites: LayoutFrameWriteBatch) {
         self.workspace = workspace
         self.resolvedGaps = ResolvedGaps(gaps: config.gaps, monitor: workspace.workspaceMonitorInfo)
+        self.frameWrites = frameWrites
     }
 }
 
@@ -95,7 +100,7 @@ extension Window {
             newX = newX.coerce(in: workspaceRect.minX ... max(workspaceRect.minX, workspaceRect.maxX - windowWidth))
             newY = newY.coerce(in: workspaceRect.minY ... max(workspaceRect.minY, workspaceRect.maxY - windowHeight))
 
-            setAxFrame(Point(x: newX, y: newY), nil)
+            context.frameWrites.setFrame(self, Point(x: newX, y: newY), nil)
         }
         if isFullscreen {
             layoutFullscreen(context)
@@ -108,7 +113,7 @@ extension Window {
         let monitorRect = noOuterGapsInFullscreen
             ? context.workspace.workspaceMonitorInfo.visibleRect
             : context.workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps
-        setAxFrame(monitorRect.topLeftCorner, CGSize(width: monitorRect.width, height: monitorRect.height))
+        context.frameWrites.setFrame(self, monitorRect.topLeftCorner, CGSize(width: monitorRect.width, height: monitorRect.height))
     }
 }
 

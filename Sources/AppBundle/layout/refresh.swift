@@ -258,11 +258,13 @@ enum OptimalHideCorner {
 
 @MainActor
 private func layoutWorkspaces() async throws {
+    let frameWrites = LayoutFrameWriteBatch()
     if !TrayMenuModel.shared.isEnabled {
         for workspace in Workspace.all {
-            workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!
-            try await workspace.layoutWorkspace() // Unhide tiling windows from corner
+            workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner(frameWrites: frameWrites) } // todo as!
+            try await workspace.layoutWorkspace(frameWrites: frameWrites) // Unhide tiling windows from corner
         }
+        frameWrites.flush()
         return
     }
     let monitors = globalUnsortedMonitorInfos
@@ -294,8 +296,8 @@ private func layoutWorkspaces() async throws {
     // to reduce flicker, first unhide visible workspaces, then hide invisible ones
     for monitor in monitors {
         let workspace = monitor.visibleWorkspace
-        workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!
-        try await workspace.layoutWorkspace()
+        workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner(frameWrites: frameWrites) } // todo as!
+        try await workspace.layoutWorkspace(frameWrites: frameWrites)
     }
     for workspace in Workspace.all where !workspace.isVisible {
 
@@ -304,10 +306,14 @@ private func layoutWorkspaces() async throws {
         guard let monitorInfo = workspace.nodeMonitorInfo else { continue }
 
         let corner = monitorToOptimalHideCorner[monitorInfo.rect.topLeftCorner] ?? .bottomRightCorner
-        for window in workspace.allLeafWindowsRecursive {
-            try await (window as! MacWindow).hideInCorner(corner) // todo as!
+        let windows = workspace.allLeafWindowsRecursive
+        let prefetchWindows = windows.filter { !$0.isHiddenInCorner || corner == .bottomLeftCorner }
+        let rects = try await getAxRects(prefetchWindows, .cancellable)
+        for window in windows {
+            try await (window as! MacWindow).hideInCorner(corner, prefetchedRect: rects[window.windowId], frameWrites: frameWrites) // todo as!
         }
     }
+    frameWrites.flush()
 }
 
 @MainActor
