@@ -5,6 +5,7 @@ private let workspaceBarParserTable: [String: any ParserProtocol<WorkspaceBarCon
     "show-app-icons": Parser(\.showAppIcons, parseBool),
     "margin-left": Parser(\.marginLeft, parseInt),
     "margin-right": Parser(\.marginRight, parseInt),
+    "hide-in-native-fullscreen": Parser(\.hideInNativeFullscreen, parseBool),
 ]
 
 func parseWorkspaceBar(_ rawConfig: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) -> WorkspaceBarConfig {

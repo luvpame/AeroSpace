@@ -86,6 +86,9 @@ struct WorkspaceBarConfig: Withable {
     // margin-left is the space on the left side of the bar, margin-right on its right side
     var marginLeft: Int = 5
     var marginRight: Int = 5
+    // Hide the bar on the monitor whose visible workspace contains the focused
+    // macOS native fullscreen window
+    var hideInNativeFullscreen: Bool = false
 }
 
 enum WorkspaceBarPosition: String {

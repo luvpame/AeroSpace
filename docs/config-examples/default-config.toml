@@ -101,7 +101,9 @@ corner-radius = 10
 # margin-left|right are bar-relative margins in points for left|right positions.
 # For position = "left": margin-left is the space between the screen edge and the bar,
 # margin-right between the bar and the windows. Mirrored for position = "right"
-# Fallback values (if you omit the keys): enable = false, position = "top", height = 32, show-app-icons = true, margin-left = 5, margin-right = 5
+# hide-in-native-fullscreen hides the bar on the monitor where the focused window is
+# macOS native fullscreen (the fullscreen space covers the whole monitor)
+# Fallback values (if you omit the keys): enable = false, position = "top", height = 32, show-app-icons = true, margin-left = 5, margin-right = 5, hide-in-native-fullscreen = false
 [workspace-bar]
 enable = false
 position = "top"
@@ -109,6 +111,7 @@ height = 32
 show-app-icons = true
 margin-left = 5
 margin-right = 5
+hide-in-native-fullscreen = false
 
 # 'main' binding mode declaration
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes

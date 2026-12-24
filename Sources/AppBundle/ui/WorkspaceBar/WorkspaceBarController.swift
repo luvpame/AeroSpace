@@ -41,6 +41,15 @@ final class WorkspaceBarController {
             bundles[index] = nil
         }
         let focus = globalFocus
+        // When the focused window is macOS native fullscreen, its space covers the whole monitor.
+        // The window stays bound to its workspace's fullscreen container, so the workspace
+        // tells us which monitor the fullscreen space belongs to
+        let nativeFullscreenWorkspaceName: String? = {
+            guard bar.hideInNativeFullscreen, let window = focus.windowOrNil,
+                  window.parent is MacosFullscreenWindowsContainer
+            else { return nil }
+            return window.nodeWorkspace?.name
+        }()
         let height = CGFloat(bar.height)
         let vertical = bar.position == .left || bar.position == .right
         for (index, screen) in screens.enumerated() {
@@ -142,6 +151,10 @@ final class WorkspaceBarController {
                 case .right:
                     x = visible.maxX - bar.marginRight.toDouble() - size.width
                     y = visible.midY - size.height / 2
+            }
+            if let nativeFullscreenWorkspaceName, visibleWorkspaceName == nativeFullscreenWorkspaceName {
+                bundle.panel.close()
+                continue
             }
             bundle.panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
             bundle.panel.orderFrontRegardless()
