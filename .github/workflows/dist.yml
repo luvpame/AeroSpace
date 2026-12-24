@@ -1,0 +1,82 @@
+name: dist
+
+# luvpame fork: build a signed, installable release zip and attach it to the
+# rolling 'dev' release. Separate file from upstream build.yml to minimize merge conflicts.
+#
+# Requires secrets:
+#   AEROSPACE_CERT_P12_BASE64   - base64-encoded .p12 of the self-signed 'aerospace-codesign-certificate'
+#   AEROSPACE_CERT_P12_PASSWORD - password of the .p12
+#
+# The same certificate signs every build, so accessibility permission granted on
+# each Mac survives updates (TCC matches the certificate leaf hash).
+
+on:
+  push:
+    branches:
+      - 'main'
+  workflow_dispatch:
+
+env:
+  AEROSPACE_VERBOSE_BUILD: 1
+
+jobs:
+  dist:
+    name: dist
+    runs-on: macos-15
+    permissions:
+      contents: write # for gh release upload
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: ./.github/gh-actions-runner-xcode-select.sh
+      - run: brew install bash fish
+      - run: HOMEBREW_DISABLE_LOAD_FORMULA=1 brew update # Needed for swiftly :(
+      - run: brew install swiftly
+      - run: swiftly init --skip-install --assume-yes --verbose && swiftly install
+      - run: swiftly run swift --version
+
+      - name: Import codesign certificate
+        env:
+          P12_BASE64: ${{ secrets.AEROSPACE_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.AEROSPACE_CERT_P12_PASSWORD }}
+        run: |
+          set -e
+          echo "$P12_BASE64" | base64 --decode -o /tmp/cert.p12
+          security create-keychain -p "" build.keychain
+          security list-keychains -d user -s build.keychain $(security list-keychains -d user | tr -d '"')
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "" build.keychain
+          security import /tmp/cert.p12 -k build.keychain -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "" build.keychain
+          rm /tmp/cert.p12
+          security find-identity -p codesigning build.keychain
+
+      - name: Build release
+        run: ./build-release.sh --codesign-identity aerospace-codesign-certificate --build-version "dev.${GITHUB_RUN_NUMBER}"
+
+      - run: cat ./.release/build-cli.log
+        if: ${{ always() }}
+      - run: cat ./.release/build-app.log
+        if: ${{ always() }}
+
+      - name: Upload to rolling release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          zip_path=$(echo .release/AeroSpace-v*.zip)
+          echo "Uploading $zip_path"
+          gh release view dev --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
+            gh release create dev --repo "$GITHUB_REPOSITORY" --title "dev (rolling)" --notes "Rolling development build of the luvpame fork. Built from ${GITHUB_SHA}"
+          gh release upload dev "$zip_path" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit dev --repo "$GITHUB_REPOSITORY" --notes "Rolling development build of the luvpame fork.
+
+          Built from commit ${GITHUB_SHA}
+
+          Install:
+          \`\`\`
+          gh release download dev --repo $GITHUB_REPOSITORY --pattern '*.zip' --clobber
+          unzip -o AeroSpace-v*.zip -d aerospace-dist
+          cp -r aerospace-dist/AeroSpace-v*/AeroSpace.app /Applications/
+          cp aerospace-dist/AeroSpace-v*/bin/aerospace /opt/homebrew/bin/
+          \`\`\`
+          Then restart AeroSpace.app. Accessibility permission survives updates signed with the same certificate."
