@@ -229,7 +229,7 @@ struct WorkspaceBarView: View {
 
     // Changes whenever anything animatable changes: focus, visibility, or the icon lineup
     private var animationSignature: String {
-        sections.flatMap { $0 }.map {
+        sections.flatMap { $0 }.lazy.map {
             "\($0.name)\($0.isFocused ? "F" : "")\($0.isVisibleOnThisMonitor ? "V" : "")\($0.icons.map(\.bundleId).joined(separator: ","))"
         }.joined(separator: "|")
     }

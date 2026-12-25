@@ -49,10 +49,10 @@ final class WorkspacePreviewController {
         }
         if shownForWorkspace == workspaceName { return }
         // Small delay so that sliding the cursor across the bar doesn't flash previews
-        hoverTask = Task { @MainActor in
+        hoverTask = Task.startUnstructured { @MainActor in
             try? await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled else { return }
-            show(workspaceName: workspaceName, anchor: anchor)
+            self.show(workspaceName: workspaceName, anchor: anchor)
         }
     }
 
@@ -70,7 +70,6 @@ final class WorkspacePreviewController {
         // Logical layout rect relative to the monitor origin, in aerospace's top-left coordinates.
         // nil when the window was never laid out (e.g. assigned to a workspace it never showed on)
         let layoutRect: CGRect?
-        let isFullscreen: Bool
         var image: NSImage?
     }
 
@@ -103,7 +102,6 @@ final class WorkspacePreviewController {
             return Entry(
                 windowId: nativeId,
                 layoutRect: relative,
-                isFullscreen: window.isFullscreen,
                 image: cachedImage(for: nativeId),
             )
         }
@@ -167,17 +165,17 @@ final class WorkspacePreviewController {
             return (entry.windowId, max(64, Int(rect.width * scale * 2)))
         }
         if !missing.isEmpty {
-            captureTask = Task { @MainActor in
-                let captured = await captureImages(targets: missing)
-                guard !Task.isCancelled, shownForWorkspace == workspaceName,
-                      let fresh = makeEntries(for: Workspace.get(byName: workspaceName)) else { return }
+            captureTask = Task.startUnstructured { @MainActor in
+                let captured = await self.captureImages(targets: missing)
+                guard !Task.isCancelled, self.shownForWorkspace == workspaceName,
+                      let fresh = self.makeEntries(for: Workspace.get(byName: workspaceName)) else { return }
                 var merged = fresh.entries
                 for i in merged.indices {
                     if merged[i].image == nil {
                         merged[i].image = captured[merged[i].windowId]
                     }
                 }
-                render(workspaceName: workspaceName, anchor: anchor, entries: merged, canvas: fresh.canvas)
+                self.render(workspaceName: workspaceName, anchor: anchor, entries: merged, canvas: fresh.canvas)
             }
         }
     }

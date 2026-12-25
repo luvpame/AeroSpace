@@ -134,7 +134,7 @@ final class PosixUnixSocket {
             if n <= 0 {
                 return .failure("read() failed: \(Self.errnoDescription(errno))")
             }
-            data.append(contentsOf: buf[0..<n])
+            data.append(contentsOf: buf[0 ..< n])
         }
         return .success(data)
     }

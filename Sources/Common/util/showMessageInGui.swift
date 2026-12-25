@@ -15,8 +15,8 @@ private struct ServerRuntimeErrorHandler: RuntimeErrorHandler {
             "Displays have separate spaces: \(NSScreen.screensHaveSeparateSpaces)",
             "experimentalNativeTabs: \(experimentalNativeTabs)",
         ]
-            .map { "        " + $0 }
-            .joined(separator: "\n")
+        .lazy.map { "        " + $0 }
+        .joined(separator: "\n")
     }
 
     func showMessage(filenameIfConsoleApp: String, title: String, message: String) {
