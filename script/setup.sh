@@ -63,6 +63,7 @@ if /bin/test -z "${NUKE_PATH:-}"; then
     add-optional-dep-to-bin bundler # build-docs.sh
     add-optional-dep-to-bin gpg # script/publish-site.sh (Authentication via gpg)
     add-optional-dep-to-bin git
+    add-optional-dep-to-bin python3 # build-docs.sh: asciidoctor pygments bridge. Prevents falling back to the /usr/bin/python3 xcselect shim, which breaks when DEVELOPER_DIR points to a nix SDK
     add-swift-to-bin
     add-optional-dep-to-bin swiftly
 
