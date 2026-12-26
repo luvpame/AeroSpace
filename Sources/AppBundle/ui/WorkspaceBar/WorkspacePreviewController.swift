@@ -331,7 +331,7 @@ struct WorkspacePreviewView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 8)
-                .fill(Color.black.opacity(0.55))
+                .fill(Color.black.opacity(0.7))
                 .frame(width: canvasSize.width, height: canvasSize.height)
             ForEach(0 ..< entries.count, id: \.self) { index in
                 let entry = entries[index]
@@ -359,9 +359,6 @@ struct WorkspacePreviewView: View {
         }
         .frame(width: canvasSize.width, height: canvasSize.height)
         .padding(6)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.gray.opacity(0.85)),
-        )
+        .glassEffectRoundedRectOrFill(cornerRadius: 12, fallback: Color.gray.opacity(0.85))
     }
 }

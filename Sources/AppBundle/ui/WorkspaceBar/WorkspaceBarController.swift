@@ -255,41 +255,36 @@ struct WorkspaceBarView: View {
         } else {
             AnyLayout(HStackLayout(spacing: 10))
         }
-        layout {
+        let content = layout {
             segments(axis: axis)
         }
         .coordinateSpace(name: WorkspaceBarView.stripCoordinateSpace)
         .onPreferenceChange(WorkspaceBarSegmentFrameKey.self) { frames in
             onSegmentFrames(frames)
         }
+        content
     }
 
     @ViewBuilder
     private func segments(axis: Axis) -> some View {
-        // Each monitor section is its own capsule, clearly separated from the others
+        // Each monitor section is clearly separated from the others
         ForEach(0 ..< sections.count, id: \.self) { sectionIndex in
             if axis == .vertical {
-                VStack(spacing: 4) {
+                VStack(spacing: 6) {
                     ForEach(sections[sectionIndex], id: \.name) { item in
                         segment(item: item, axis: axis)
                     }
                 }
                 .padding(4)
-                .background(
-                    Capsule()
-                        .fill(Color.gray.opacity(0.8)),
-                )
+                .glassEffectCapsuleOrFill(Color.gray.opacity(0.8))
             } else {
-                HStack(spacing: 4) {
+                HStack(spacing: 6) {
                     ForEach(sections[sectionIndex], id: \.name) { item in
                         segment(item: item, axis: axis)
                     }
                 }
                 .padding(4)
-                .background(
-                    Capsule()
-                        .fill(Color.gray.opacity(0.8)),
-                )
+                .glassEffectCapsuleOrFill(Color.gray.opacity(0.8))
             }
         }
     }
@@ -324,13 +319,14 @@ private struct WorkspaceBarSegment: View {
 
     @State private var isHovering = false
 
-    var body: some View {
-        let content = if axis == .vertical {
+    @ViewBuilder
+    private var labeledContent: some View {
+        let layout = if axis == .vertical {
             AnyLayout(VStackLayout(spacing: 2))
         } else {
             AnyLayout(HStackLayout(spacing: 4))
         }
-        content {
+        layout {
             Text(item.name)
                 .font(.system(.body, design: .monospaced))
                 .foregroundStyle(item.isEffectivelyEmpty ? .secondary : .primary)
@@ -345,38 +341,82 @@ private struct WorkspaceBarSegment: View {
         }
         .padding(axis == .vertical ? .vertical : .horizontal, 8)
         .frame(maxWidth: axis == .vertical ? .infinity : nil)
-        .background {
-            if item.isFocused {
-                Capsule()
-                    .fill(Color.accentColor.opacity(isHovering ? 0.7 : 0.5))
-                    .matchedGeometryEffect(id: "focusPill", in: focusPillNamespace)
-            } else {
-                Capsule()
-                    .fill(
-                        item.isVisibleOnThisMonitor
-                            ? Color.white.opacity(isHovering ? 0.65 : 0.45)
-                            : Color.gray.opacity(isHovering ? 0.55 : 0.3),
-                    )
+    }
+
+    var body: some View {
+        // The glass lives on the section capsule, not here. Inside it the segments are
+        // bare text and icons, with only the state pills drawn over the glass
+        labeledContent
+            .background {
+                if item.isFocused {
+                    if #available(macOS 26, *) { // #macos26
+                        // The iOS-style focus indicator: a glass lens, not a color fill.
+                        // .regular reads as a raised bubble inside the .clear section pill
+                        Color.clear
+                            .glassEffect(.regular.interactive(), in: Capsule())
+                            .matchedGeometryEffect(id: "focusPill", in: focusPillNamespace)
+                    } else {
+                        Capsule()
+                            .fill(Color.accentColor.opacity(isHovering ? 0.7 : 0.5))
+                            .matchedGeometryEffect(id: "focusPill", in: focusPillNamespace)
+                    }
+                } else if item.isVisibleOnThisMonitor {
+                    Capsule()
+                        .fill(Color.white.opacity(isHovering ? 0.5 : 0.3))
+                } else if isHovering {
+                    Capsule()
+                        .fill(Color.white.opacity(0.2))
+                } else {
+                    unfocusedFallback
+                }
             }
+            // scaleEffect is visual only and doesn't disturb the strip layout
+            .scaleEffect(isHovering ? 1.08 : 1)
+            .animation(.spring(duration: 0.2), value: isHovering)
+            .segmentInteraction(item: item, onHover: onHover, onSelect: onSelect) { hovering in
+                isHovering = hovering
+            }
+    }
+
+    /// Below macOS 26 the section backdrop is a flat gray capsule, so unfocused segments
+    /// need their own fill for definition. On glass they stay bare to let the glass show
+    @ViewBuilder
+    private var unfocusedFallback: some View {
+        if #available(macOS 26, *) { // #macos26
+            EmptyView()
+        } else {
+            Capsule()
+                .fill(Color.gray.opacity(0.3))
         }
-        // scaleEffect is visual only and doesn't disturb the strip layout
-        .scaleEffect(isHovering ? 1.08 : 1)
-        .animation(.spring(duration: 0.2), value: isHovering)
-        .background(
-            GeometryReader { geo in
-                Color.clear.preference(
-                    key: WorkspaceBarSegmentFrameKey.self,
-                    value: [item.name: geo.frame(in: .named(WorkspaceBarView.stripCoordinateSpace))],
-                )
-            },
-        )
-        .contentShape(Capsule())
-        .onHover { hovering in
-            isHovering = hovering
-            onHover(hovering ? item.name : nil)
-        }
-        .onTapGesture {
-            onSelect(item.name)
-        }
+    }
+}
+
+extension View {
+    /// The trailing modifiers every workspace bar segment shares: frame reporting for the
+    /// hover preview anchor, the capsule hit shape, hover and tap handling
+    @ViewBuilder
+    func segmentInteraction(
+        item: WorkspaceBarItem,
+        onHover: @escaping (String?) -> Void,
+        onSelect: @escaping (String) -> Void,
+        isHoveringChanged: @escaping (Bool) -> Void,
+    ) -> some View {
+        self
+            .background(
+                GeometryReader { geo in
+                    Color.clear.preference(
+                        key: WorkspaceBarSegmentFrameKey.self,
+                        value: [item.name: geo.frame(in: .named(WorkspaceBarView.stripCoordinateSpace))],
+                    )
+                },
+            )
+            .contentShape(Capsule())
+            .onHover { hovering in
+                isHoveringChanged(hovering)
+                onHover(hovering ? item.name : nil)
+            }
+            .onTapGesture {
+                onSelect(item.name)
+            }
     }
 }
