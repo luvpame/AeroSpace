@@ -22,7 +22,7 @@ env:
 jobs:
   dist:
     name: dist
-    runs-on: macos-15
+    runs-on: xcode-27
     permissions:
       contents: write # for gh release upload
     steps:
