@@ -14,6 +14,12 @@ if ! grep -q '^5\.' <<< "$BASH_VERSION"; then
     exit 1
 fi
 
+# A nix shell (devenv) leaks LD=ld and SDKROOT=<nix apple-sdk> into its environment.
+# LD=ld makes xcodebuild invoke the linker directly with clang-driver flags it does
+# not understand, and SDKROOT points every compiler at the wrong SDK. Repo scripts
+# always build against the real Xcode, so never let these leak through.
+unset LD SDKROOT
+
 add-optional-dep-to-bin() {
     if /usr/bin/which "$1" &> /dev/null; then
         file=".deps/bin/${2:-$1}"
